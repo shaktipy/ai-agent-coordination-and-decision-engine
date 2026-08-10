@@ -137,18 +137,107 @@ async def health_check():
     return {"status": "ok", "service": "Enterprise Workflow Platform"}
 
 
+from fastapi.responses import JSONResponse
+
 @app.get("/api/history")
 async def get_history():
     """Return long-term memory summary for the dashboard history tab."""
     try:
         data = memory_manager.get_full_long_term()
-        return data
+        return JSONResponse(content=data, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not read history: {e}")
+
+
+
+@app.delete("/api/history")
+async def clear_history():
+    """Reset long-term memory and recurring issues."""
+    try:
+        memory_manager.clear_long_term()
+        return {"status": "success", "message": "Memory history successfully cleared."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not clear history: {e}")
+
+
+class LearningRequest(BaseModel):
+    note: str
+
+@app.post("/api/memory/learnings")
+async def add_learning_endpoint(req: LearningRequest):
+    """Add a custom rule/learning directly to long-term memory."""
+    if not req.note or not req.note.strip():
+        raise HTTPException(status_code=400, detail="Note text cannot be empty.")
+    success = memory_manager.add_learning(req.note)
+    if success:
+        return {"status": "success", "message": f"Added learning rule: '{req.note}'"}
+    else:
+        raise HTTPException(status_code=400, detail="Learning note is invalid or contains test junk.")
+
+
+@app.delete("/api/memory/learnings/{index}")
+async def remove_learning_endpoint(index: int):
+    """Remove a specific learning rule by 0-based index."""
+    success = memory_manager.remove_learning(index)
+    if success:
+        return {"status": "success", "message": f"Removed learning at index {index}"}
+    raise HTTPException(status_code=404, detail=f"Learning at index {index} not found.")
+
+
+@app.get("/api/metrics")
+async def get_metrics():
+    """System operational metrics endpoint."""
+    try:
+        data = memory_manager.get_full_long_term()
+        return {
+            "status": "online",
+            "active_agents": 4,
+            "total_reviews": data.get("past_reviews_count", 0),
+            "recurring_issues_count": len(data.get("recurring_issues", [])),
+            "learned_rules_count": len(data.get("learnings", []))
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Metrics error: {e}")
+
+
+@app.get("/api/agents")
+async def get_agents():
+    """Returns list of active specialized agents and their tools."""
+    return [
+        {
+            "id": "security_agent",
+            "name": "Security Review Agent",
+            "icon": "🔒",
+            "focus": "Security vulnerabilities, secrets, and unsafe functions",
+            "tools": ["bandit_scan", "secret_pattern_scan", "unsafe_function_scan"]
+        },
+        {
+            "id": "performance_agent",
+            "name": "Performance & Complexity Agent",
+            "icon": "⚡",
+            "focus": "Cyclomatic complexity, maintainability index, nested loops",
+            "tools": ["radon_cc", "radon_mi", "nested_loop_depth"]
+        },
+        {
+            "id": "quality_agent",
+            "name": "Code Quality Agent",
+            "icon": "✨",
+            "focus": "PEP8 style conventions, naming standards, code smell detection",
+            "tools": ["pylint_scan", "naming_convention_check"]
+        },
+        {
+            "id": "docs_test_agent",
+            "name": "Docs & Tests Agent",
+            "icon": "📚",
+            "focus": "Public docstrings coverage, unit-test presence",
+            "tools": ["docstring_coverage", "test_presence_check"]
+        }
+    ]
 
 
 # Serve the web dashboard
 web_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")
 if os.path.exists(web_path):
     app.mount("/", StaticFiles(directory=web_path, html=True), name="web")
+
 
