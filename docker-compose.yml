@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  ai-agent-engine:
+    build: .
+    container_name: ai_agent_coordination_engine
+    ports:
+      - "8000:8000"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - PORT=8000
+    volumes:
+      - ./long_term_memory.json:/app/long_term_memory.json
+    restart: unless-stopped
