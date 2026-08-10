@@ -341,16 +341,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const chevron = item.querySelector('.chevron');
 
         header.addEventListener('click', () => {
-            const isOpen = content.classList.toggle('open');
-            chevron.style.transform = isOpen ? 'rotate(180deg)' : '';
+            const isAlreadyOpen = content.classList.contains('open');
+
+            // Collapse ALL accordion items first (exclusive / one-at-a-time)
+            accordion.querySelectorAll('.accordion-content').forEach(c => c.classList.remove('open'));
+            accordion.querySelectorAll('.chevron').forEach(c => c.style.transform = '');
+
+            // If this item was closed, open it
+            if (!isAlreadyOpen) {
+                content.classList.add('open');
+                chevron.style.transform = 'rotate(180deg)';
+                // Smooth scroll into view so user doesn't need to scroll far
+                setTimeout(() => item.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+            }
         });
 
-        // Auto-open if has critical/high findings
-        if (hasCritical || hasHigh) {
-            content.classList.add('open');
-            chevron.style.transform = 'rotate(180deg)';
-        }
-
+        // All items collapsed by default — user opens manually
         accordion.appendChild(item);
     }
 
@@ -384,6 +390,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ── History Tab ───────────────────────────────────────────────
+    function renderIssueItem(i) {
+        let title = '';
+        let agent = 'Reviewer Agent';
+        let sev = 'MEDIUM';
+        let count = 1;
+
+        if (typeof i === 'string') {
+            if (i.includes(': ')) {
+                const parts = i.split(': ');
+                agent = parts[0];
+                title = parts.slice(1).join(': ');
+            } else {
+                title = i;
+            }
+        } else if (typeof i === 'object' && i !== null) {
+            title = i.title || i.name || i.text || i.issue || 'Detected Issue';
+            agent = i.agent || 'Reviewer Agent';
+            sev = (i.severity || 'MEDIUM').toUpperCase();
+            count = i.occurrences || i.count || 1;
+        } else {
+            title = String(i);
+        }
+
+        return `<li style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding:10px 14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px;">
+            <div>
+                <span class="severity-tag ${sev.toLowerCase()}">${sev}</span>
+                <strong style="color:var(--text-primary); margin-left:6px;">${esc(title)}</strong>
+                <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:4px;">Reported by ${esc(agent)}</div>
+            </div>
+            <span class="findings-badge high" style="font-size:0.75rem; padding:3px 8px;">Seen ${count}x</span>
+        </li>`;
+    }
+
+    function renderLearningItem(l, idx) {
+        let text = '';
+        let time = '';
+        if (typeof l === 'string') {
+            text = l;
+        } else if (typeof l === 'object' && l !== null) {
+            text = l.text || l.note || l.rule || l.message || JSON.stringify(l);
+            time = l.timestamp || l.date || '';
+        } else {
+            text = String(l);
+        }
+
+        return `<li style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding:10px 14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px;">
+            <div>
+                <div style="font-weight:500; color:var(--text-primary);">📌 ${esc(text)}</div>
+                ${time ? `<div style="font-size:0.72rem; color:var(--text-secondary); margin-top:3px;">${esc(time)}</div>` : ''}
+            </div>
+            <button onclick="removeLearning(${idx})" class="btn-icon" style="color:var(--red); padding:4px 8px; font-size:0.85rem; background:rgba(239,68,68,0.1); border-radius:4px;" title="Delete Rule">✕ Remove</button>
+        </li>`;
+    }
+
     async function loadHistory() {
         const reviewsEl  = document.getElementById('hist-reviews');
         const issuesEl   = document.getElementById('hist-issues');
@@ -391,33 +451,110 @@ document.addEventListener('DOMContentLoaded', () => {
         const learnsList = document.getElementById('hist-learnings-list');
 
         try {
-            const res = await fetch('/api/history');
+            const res = await fetch('/api/history?t=' + Date.now());
             if (!res.ok) throw new Error('Failed to fetch history');
             const data = await res.json();
 
             reviewsEl.textContent = data.past_reviews_count ?? 0;
             issuesEl.textContent  = (data.recurring_issues ?? []).length;
 
-            // Recurring issues
+            // Recurring issues (Structured)
             const issues = data.recurring_issues ?? [];
             if (issues.length > 0) {
-                issuesList.innerHTML = issues.map(i => `<li>${esc(i)}</li>`).join('');
+                issuesList.innerHTML = issues.map(i => renderIssueItem(i)).join('');
             } else {
                 issuesList.innerHTML = '<div class="history-empty">No recurring issues detected yet.</div>';
             }
 
-            // Learnings
+            // Learnings (Timestamped & Deletable)
             const learns = data.learnings ?? [];
             if (learns.length > 0) {
-                learnsList.innerHTML = learns.map(l => `<li>${esc(l)}</li>`).join('');
+                learnsList.innerHTML = learns.map((l, idx) => renderLearningItem(l, idx)).join('');
             } else {
-                learnsList.innerHTML = '<div class="history-empty">Use "remember …" in the query box to persist notes.</div>';
+                learnsList.innerHTML = '<div class="history-empty">Use "remember …" in the query box to save rules & guidelines.</div>';
             }
 
         } catch (e) {
             issuesList.innerHTML = `<div class="history-empty" style="color:var(--red)">Could not load history: ${e.message}</div>`;
         }
     }
+
+    window.removeLearning = function(index) {
+        // Remove any existing modal first
+        const existing = document.getElementById('delete-modal-overlay');
+        if (existing) existing.remove();
+
+        // Create full-screen centered modal overlay
+        const overlay = document.createElement('div');
+        overlay.id = 'delete-modal-overlay';
+        overlay.style.cssText = `
+            position:fixed; inset:0; z-index:9999;
+            background:rgba(0,0,0,0.6); backdrop-filter:blur(4px);
+            display:flex; align-items:center; justify-content:center;
+            animation: fadeInOverlay 0.15s ease;
+        `;
+
+        overlay.innerHTML = `
+            <div style="
+                background:#111827; border:1px solid rgba(239,68,68,0.4);
+                border-radius:14px; padding:28px 32px; max-width:400px; width:90%;
+                box-shadow:0 24px 60px rgba(0,0,0,0.7);
+                animation: slideDown 0.18s ease;
+                text-align:center;
+            ">
+                <div style="font-size:2rem; margin-bottom:12px;">🗑️</div>
+                <h3 style="color:#F9FAFB; font-size:1.05rem; margin:0 0 8px;">Delete Learned Rule?</h3>
+                <p style="color:#9CA3AF; font-size:0.85rem; margin:0 0 22px; line-height:1.5;">
+                    This rule will be permanently removed from long-term memory.
+                </p>
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button onclick="confirmRemoveLearning(${index})" style="
+                        padding:8px 22px; font-size:0.88rem; font-weight:600;
+                        background:#DC2626; color:#fff;
+                        border:none; border-radius:7px; cursor:pointer;
+                        transition:background 0.15s;" 
+                        onmouseover="this.style.background='#B91C1C'"
+                        onmouseout="this.style.background='#DC2626'">
+                        Yes, Delete
+                    </button>
+                    <button onclick="document.getElementById('delete-modal-overlay').remove()" style="
+                        padding:8px 22px; font-size:0.88rem; font-weight:600;
+                        background:rgba(255,255,255,0.07); color:#D1D5DB;
+                        border:1px solid rgba(255,255,255,0.12); border-radius:7px; cursor:pointer;
+                        transition:background 0.15s;"
+                        onmouseover="this.style.background='rgba(255,255,255,0.12)'"
+                        onmouseout="this.style.background='rgba(255,255,255,0.07)'">
+                        Cancel
+                    </button>
+                </div>
+            </div>`;
+
+        // Click backdrop to dismiss
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.remove();
+        });
+
+        document.body.appendChild(overlay);
+    };
+
+    window.confirmRemoveLearning = async function(index) {
+        const overlay = document.getElementById('delete-modal-overlay');
+        if (overlay) overlay.remove();
+        try {
+            const res = await fetch(`/api/memory/learnings/${index}`, { method: 'DELETE' });
+            if (res.ok) loadHistory();
+        } catch (e) {
+            const learnsList = document.getElementById('hist-learnings-list');
+            const err = document.createElement('div');
+            err.style.cssText = 'color:#EF4444;font-size:0.82rem;padding:6px 12px;';
+            err.textContent = 'Could not delete: ' + e.message;
+            learnsList.prepend(err);
+            setTimeout(() => err.remove(), 3000);
+        }
+    };
+
+
+
 
     // ── PDF Export ────────────────────────────────────────────────
     btnPdf.addEventListener('click', () => {
@@ -437,12 +574,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ── Utilities ─────────────────────────────────────────────────
     function esc(s) {
+        if (s === null || s === undefined) return '';
+        if (typeof s === 'object') {
+            if (s.title) s = s.title;
+            else if (s.text) s = s.text;
+            else if (s.name) s = s.name;
+            else if (s.message) s = s.message;
+            else if (s.note) s = s.note;
+            else s = JSON.stringify(s);
+        }
         return String(s)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
     }
+
 });
 
 // Global: copy-to-clipboard (accessible from inline onclick)
