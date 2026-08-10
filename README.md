@@ -123,6 +123,9 @@ python -m pytest tests/ -v
 
 ```
 ai-agent-coordination-engine/
+├── .dockerignore
+├── DEPLOYMENT.md
+├── Dockerfile
 ├── assets/
 │   ├── screenshot1.png
 │   └── screenshot2.png
@@ -151,15 +154,19 @@ ai-agent-coordination-engine/
 │   └── report_renderer.py
 ├── api/
 │   └── server.py
-├── web/
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
+├── benchmark.py
+├── docker-compose.yml
+├── long_term_memory.json
 ├── models/
 │   └── schemas.py
 ├── tests/
 │   ├── test_tools.py
-│   └── test_orchestrator.py
+│   ├── test_orchestrator.py
+│   └── test_performance.py
+├── web/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
 ├── main.py
 ├── requirements.txt
 ├── .env

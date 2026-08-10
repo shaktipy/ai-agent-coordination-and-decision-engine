@@ -1,23 +1,111 @@
 {
     "user_preferences": {},
-    "past_reviews_count": 8,
+    "past_reviews_count": 56,
     "recurring_issues": [
-        "Documentation & Test Coverage Agent: Missing Function Documentation",
-        "Documentation & Test Coverage Agent: Inadequate Test Coverage",
-        "Security Review Agent: Use of eval() Function",
-        "Security Review Agent: Hardcoded API Key",
-        "Code Quality & Best Practices Agent: Invalid Syntax",
-        "Documentation & Test Coverage Agent: Invalid Syntax in Code",
-        "Performance & Complexity Agent: Inefficient Collision Detection",
-        "Code Quality & Best Practices Agent: Magic Numbers",
-        "Performance & Complexity Agent: Inefficient Nested Loop",
-        "Performance & Complexity Agent: Use of eval() Function",
-        "Performance & Complexity Agent: Hardcoded API Key",
-        "Code Quality & Best Practices Agent: Use of eval() Function",
-        "Code Quality & Best Practices Agent: Inefficient Nested Loop"
+        {
+            "id": "hardcoded_api_key",
+            "title": "Hardcoded API Key",
+            "agent": "Security Review Agent",
+            "severity": "CRITICAL",
+            "occurrences": 37,
+            "last_seen": "2026-08-10 17:02:55"
+        },
+        {
+            "id": "use_of_eval___function",
+            "title": "Use of eval() Function",
+            "agent": "Security Review Agent",
+            "severity": "HIGH",
+            "occurrences": 34,
+            "last_seen": "2026-08-10 17:02:55"
+        },
+        {
+            "id": "inefficient_nested_loop",
+            "title": "Inefficient Nested Loop Depth",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 33,
+            "last_seen": "2026-08-10 17:02:55"
+        },
+        {
+            "id": "missing_function_documentation",
+            "title": "Missing Function Documentation",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "MEDIUM",
+            "occurrences": 19,
+            "last_seen": "2026-08-10 16:43:46"
+        },
+        {
+            "id": "missing_type_annotations",
+            "title": "Missing Type Annotations",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 12,
+            "last_seen": "2026-08-10 16:10:41"
+        },
+        {
+            "id": "inadequate_test_coverage",
+            "title": "Inadequate Test Coverage",
+            "agent": "Documentation & Test Coverage Agent",
+            "severity": "MEDIUM",
+            "occurrences": 9,
+            "last_seen": "2026-08-10 16:04:21"
+        },
+        {
+            "id": "unused_variables",
+            "title": "Unused Variables",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "MEDIUM",
+            "occurrences": 7,
+            "last_seen": "2026-08-10 16:43:46"
+        },
+        {
+            "id": "missing_type_annotations_for_return_type_in_docstring",
+            "title": "Missing Type Annotations for Return Type in Docstring",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 3,
+            "last_seen": "2026-08-10 16:23:14"
+        },
+        {
+            "id": "unused_variable",
+            "title": "Unused Variable",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "MEDIUM",
+            "occurrences": 2,
+            "last_seen": "2026-08-10 17:02:55"
+        },
+        {
+            "id": "undefined_variable",
+            "title": "Undefined Variable",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "HIGH",
+            "occurrences": 1,
+            "last_seen": "2026-08-10 15:46:35"
+        },
+        {
+            "id": "request_without_timeout",
+            "title": "Request without Timeout",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-10 16:43:46"
+        },
+        {
+            "id": "insecure_api_key_storage",
+            "title": "Insecure API Key Storage",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-10 16:43:46"
+        },
+        {
+            "id": "unused_loop_variables",
+            "title": "Unused Loop Variables",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-10 17:02:55"
+        }
     ],
-    "learnings": [
-        "test learning 123",
-        "test learning"
-    ]
+    "learnings": []
 }
