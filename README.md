@@ -166,7 +166,8 @@ ai-agent-coordination-engine/
 ├── web/
 │   ├── index.html
 │   ├── style.css
-│   └── app.js
+│   ├── app.js
+│   └── config.js
 ├── main.py
 ├── requirements.txt
 ├── .env

@@ -15,7 +15,56 @@
 
 </head>
 <body>
-    <div class="app-container">
+    <!-- Auth screen -->
+    <div id="auth-container" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="logo" style="justify-content: center; margin-bottom: 20px;">
+                <div class="logo-icon">⚡</div>
+                <span class="gradient-text">Nexus</span> Code Reviewer
+            </div>
+            
+            <!-- Tab headers for Sign In / Sign Up -->
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab-btn active">Sign In</button>
+                <button id="tab-signup" class="auth-tab-btn">Create Account</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="form-login" class="auth-form active">
+                <h3>Welcome Back</h3>
+                <p>Sign in to your Nexus account to access code workflow review.</p>
+                <div class="form-group">
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" required placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top: 10px;">Sign In</button>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="form-signup" class="auth-form">
+                <h3>Get Started</h3>
+                <p>Create an account to start reviewing your codebase with AI agents.</p>
+                <div class="form-group">
+                    <label for="signup-email">Email Address</label>
+                    <input type="email" id="signup-email" required placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top: 10px;">Create Account</button>
+            </form>
+
+            <!-- Status msg -->
+            <div id="auth-status-info"></div>
+        </div>
+    </div>
+
+    <div class="app-container" id="main-app" style="display: none;">
 
         <!-- Header -->
         <header>
@@ -25,9 +74,14 @@
             </div>
             <div class="header-right">
                 <div class="subtitle">Enterprise Workflow Platform · Infosys Springboard 7.0</div>
-                <div class="status-badge">
-                    <div class="status-dot"></div>
-                    API Online
+                <div class="header-actions" style="display: flex; gap: 8px; align-items: center; margin-top: 4px;">
+                    <button id="btn-sign-out" class="btn-secondary" style="padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600;">
+                        🚪 Sign Out
+                    </button>
+                    <div class="status-badge">
+                        <div class="status-dot"></div>
+                        API Online
+                    </div>
                 </div>
             </div>
         </header>
@@ -204,12 +258,13 @@
         </main>
     </div>
 
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
     <script src="app.js?v=5.0"></script>
-
-
-
 </body>
 </html>
 

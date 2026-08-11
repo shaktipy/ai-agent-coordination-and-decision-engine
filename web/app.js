@@ -6,6 +6,26 @@ document.addEventListener('DOMContentLoaded', () => {
     let mode = 'paste';
     let selectedFile = null;
     let lastReport = null;
+    let supabaseClient = null;
+
+    function initSupabase() {
+        const url = (typeof CONFIG !== 'undefined') ? CONFIG.SUPABASE_URL : null;
+        const key = (typeof CONFIG !== 'undefined') ? CONFIG.SUPABASE_KEY : null;
+        const isPlaceholder = !url || !key
+            || url.includes('YOUR_PROJECT_ID')
+            || key.includes('YOUR_ANON_KEY_HERE');
+        if (!isPlaceholder) {
+            try {
+                supabaseClient = supabase.createClient(url, key);
+                console.log('Supabase client initialized from config.js!');
+            } catch (e) {
+                console.error('Failed to initialize Supabase client:', e);
+                supabaseClient = null;
+            }
+        } else {
+            supabaseClient = null;
+        }
+    }
 
     // ── Session ID ───────────────────────────────────────────────
     let sessionId = localStorage.getItem('review_session_id');
@@ -20,7 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
         theme: 'darcula',
         lineNumbers: true,
         indentUnit: 4,
-        viewportMargin: Infinity,
         extraKeys: {
             'Ctrl-Enter': () => triggerRun()
         }
@@ -28,6 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
     editor.setValue(
         `# Example: paste your Python code here\n\ndef vulnerable_fn(data):\n    api_key = "sk-ABCDEFGH1234567890"\n    eval(data)                         # unsafe\n    for i in range(1000):\n        for j in range(1000):          # O(n²) nested loop\n            pass\n`
     );
+    // Force CodeMirror to recalculate gutter width after full render
+    setTimeout(() => editor.refresh(), 0);
 
     // ── DOM References ───────────────────────────────────────────
     const btnPaste      = document.getElementById('btn-mode-paste');
@@ -258,6 +279,32 @@ document.addEventListener('DOMContentLoaded', () => {
             lastReport = report;
             render(report);
 
+            if (supabaseClient) {
+                try {
+                    // Sync review to Supabase
+                    await supabaseClient.from('nexus_reviews').insert([{
+                        session_id: sessionId,
+                        code: mode === 'paste' ? editor.getValue() : (selectedFile ? selectedFile.name : 'Uploaded File'),
+                        query: query,
+                        overall_score: report.overall_score,
+                        executive_summary: report.executive_summary,
+                        full_report: report,
+                        created_at: new Date().toISOString()
+                    }]);
+
+                    // If user requested to "remember" something, sync learning to Supabase
+                    const rememberNote = extractRememberNote(query);
+                    if (rememberNote) {
+                        await supabaseClient.from('nexus_learnings').insert([{
+                            note: rememberNote,
+                            created_at: new Date().toISOString()
+                        }]);
+                    }
+                } catch (sbErr) {
+                    console.error('Failed to sync to Supabase:', sbErr);
+                }
+            }
+
         } catch (err) {
             stopProgressAnimation(false);
             skeletonWrap.classList.remove('visible');
@@ -450,6 +497,71 @@ document.addEventListener('DOMContentLoaded', () => {
         const issuesList = document.getElementById('hist-issues-list');
         const learnsList = document.getElementById('hist-learnings-list');
 
+        if (supabaseClient) {
+            try {
+                // Fetch reviews from Supabase
+                const { data: reviews, error: rErr } = await supabaseClient
+                    .from('nexus_reviews')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (rErr) throw rErr;
+
+                // Fetch learnings from Supabase
+                const { data: learnings, error: lErr } = await supabaseClient
+                    .from('nexus_learnings')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (lErr) throw lErr;
+
+                reviewsEl.textContent = reviews.length;
+
+                // Calculate recurring issues or findings from reviews
+                const allFindings = [];
+                reviews.forEach(rev => {
+                    const repData = rev.full_report;
+                    if (repData && repData.reports) {
+                        repData.reports.forEach(rep => {
+                            if (rep.findings) {
+                                rep.findings.forEach(f => {
+                                    allFindings.push(`${rep.agent_name}: ${f.title}`);
+                                });
+                            }
+                        });
+                    }
+                });
+
+                // Count frequencies of findings
+                const freq = {};
+                allFindings.forEach(f => { freq[f] = (freq[f] || 0) + 1; });
+                const recurringIssues = Object.entries(freq)
+                    .map(([title, occurrences]) => ({ title, occurrences }))
+                    .sort((a, b) => b.occurrences - a.occurrences);
+
+                issuesEl.textContent = recurringIssues.length;
+
+                if (recurringIssues.length > 0) {
+                    issuesList.innerHTML = recurringIssues.map(i => renderIssueItem(i)).join('');
+                } else {
+                    issuesList.innerHTML = '<div class="history-empty">No recurring issues detected yet.</div>';
+                }
+
+                if (learnings.length > 0) {
+                    learnsList.innerHTML = learnings.map((l) => renderLearningItem({
+                        text: l.note,
+                        timestamp: new Date(l.created_at).toLocaleString()
+                    }, l.id)).join('');
+                } else {
+                    learnsList.innerHTML = '<div class="history-empty">Use "remember …" in the query box to save rules & guidelines.</div>';
+                }
+
+                return; // successfully loaded from Supabase, exit
+            } catch (e) {
+                console.error('Supabase load history failed, falling back to local api:', e);
+            }
+        }
+
         try {
             const res = await fetch('/api/history?t=' + Date.now());
             if (!res.ok) throw new Error('Failed to fetch history');
@@ -479,7 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.removeLearning = function(index) {
+    window.removeLearning = function(indexOrId) {
         // Remove any existing modal first
         const existing = document.getElementById('delete-modal-overlay');
         if (existing) existing.remove();
@@ -496,34 +608,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
         overlay.innerHTML = `
             <div style="
-                background:#111827; border:1px solid rgba(239,68,68,0.4);
+                background:var(--bg-primary); border:1px solid rgba(239,68,68,0.4);
                 border-radius:14px; padding:28px 32px; max-width:400px; width:90%;
-                box-shadow:0 24px 60px rgba(0,0,0,0.7);
+                box-shadow:0 24px 60px rgba(0,0,0,0.15);
                 animation: slideDown 0.18s ease;
                 text-align:center;
             ">
                 <div style="font-size:2rem; margin-bottom:12px;">🗑️</div>
-                <h3 style="color:#F9FAFB; font-size:1.05rem; margin:0 0 8px;">Delete Learned Rule?</h3>
-                <p style="color:#9CA3AF; font-size:0.85rem; margin:0 0 22px; line-height:1.5;">
+                <h3 style="color:var(--text-primary); font-size:1.05rem; margin:0 0 8px;">Delete Learned Rule?</h3>
+                <p style="color:var(--text-secondary); font-size:0.85rem; margin:0 0 22px; line-height:1.5;">
                     This rule will be permanently removed from long-term memory.
                 </p>
                 <div style="display:flex; gap:10px; justify-content:center;">
-                    <button onclick="confirmRemoveLearning(${index})" style="
+                    <button id="btn-confirm-delete-rule" style="
                         padding:8px 22px; font-size:0.88rem; font-weight:600;
                         background:#DC2626; color:#fff;
                         border:none; border-radius:7px; cursor:pointer;
-                        transition:background 0.15s;" 
-                        onmouseover="this.style.background='#B91C1C'"
-                        onmouseout="this.style.background='#DC2626'">
+                        transition:background 0.15s;">
                         Yes, Delete
                     </button>
                     <button onclick="document.getElementById('delete-modal-overlay').remove()" style="
                         padding:8px 22px; font-size:0.88rem; font-weight:600;
-                        background:rgba(255,255,255,0.07); color:#D1D5DB;
-                        border:1px solid rgba(255,255,255,0.12); border-radius:7px; cursor:pointer;
-                        transition:background 0.15s;"
-                        onmouseover="this.style.background='rgba(255,255,255,0.12)'"
-                        onmouseout="this.style.background='rgba(255,255,255,0.07)'">
+                        background:rgba(0,0,0,0.07); color:var(--text-primary);
+                        border:1px solid var(--border-color); border-radius:7px; cursor:pointer;
+                        transition:background 0.15s;">
                         Cancel
                     </button>
                 </div>
@@ -535,13 +643,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         document.body.appendChild(overlay);
+
+        document.getElementById('btn-confirm-delete-rule').addEventListener('click', () => {
+            confirmRemoveLearning(indexOrId);
+        });
     };
 
-    window.confirmRemoveLearning = async function(index) {
+    window.confirmRemoveLearning = async function(indexOrId) {
         const overlay = document.getElementById('delete-modal-overlay');
         if (overlay) overlay.remove();
         try {
-            const res = await fetch(`/api/memory/learnings/${index}`, { method: 'DELETE' });
+            if (supabaseClient && (typeof indexOrId === 'string' || typeof indexOrId === 'number' && indexOrId > 1000)) {
+                // Delete from Supabase
+                const { error } = await supabaseClient
+                    .from('nexus_learnings')
+                    .delete()
+                    .eq('id', indexOrId);
+                if (error) throw error;
+                loadHistory();
+                return;
+            }
+
+            const res = await fetch(`/api/memory/learnings/${indexOrId}`, { method: 'DELETE' });
             if (res.ok) loadHistory();
         } catch (e) {
             const learnsList = document.getElementById('hist-learnings-list');
@@ -552,6 +675,154 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => err.remove(), 3000);
         }
     };
+
+    // ── Supabase Auth Logic ─────────────────────────────────────────
+    const authContainer = document.getElementById('auth-container');
+    const mainApp = document.getElementById('main-app');
+    const tabLogin = document.getElementById('tab-login');
+    const tabSignup = document.getElementById('tab-signup');
+    const formLogin = document.getElementById('form-login');
+    const formSignup = document.getElementById('form-signup');
+    const authStatus = document.getElementById('auth-status-info');
+    const btnSignOut = document.getElementById('btn-sign-out');
+
+    // Tab switcher
+    tabLogin.addEventListener('click', () => {
+        tabLogin.classList.add('active');
+        tabSignup.classList.remove('active');
+        formLogin.classList.add('active');
+        formSignup.classList.remove('active');
+        authStatus.textContent = '';
+    });
+
+    tabSignup.addEventListener('click', () => {
+        tabSignup.classList.add('active');
+        tabLogin.classList.remove('active');
+        formSignup.classList.add('active');
+        formLogin.classList.remove('active');
+        authStatus.textContent = '';
+    });
+
+    // Check user session on init
+    async function checkUserSession() {
+        initSupabase();
+
+        if (!supabaseClient) {
+            authStatus.innerHTML = '<div style="color:var(--orange); background:rgba(255,123,0,0.06); border:1px solid rgba(255,123,0,0.15); padding:10px; border-radius:6px; font-size:0.78rem; text-align:left; line-height:1.4;">💡 <strong>Supabase credentials not configured!</strong><br>Open <code style="font-family:monospace; background:#fff; padding:1px 4px; border-radius:3px; border:1px solid #ddd;">web/config.js</code> in your project and fill in your <strong>SUPABASE_URL</strong> and <strong>SUPABASE_KEY</strong>, then reload the page.</div>';
+            return;
+        }
+
+        try {
+            const { data: { session }, error } = await supabaseClient.auth.getSession();
+            if (error) throw error;
+            if (session) {
+                showDashboard();
+            } else {
+                showAuth();
+            }
+        } catch (e) {
+            console.error('Session retrieval error:', e);
+            showAuth();
+        }
+    }
+
+    function showDashboard() {
+        authContainer.style.display = 'none';
+        mainApp.style.display = 'flex';
+        btnSignOut.style.display = 'block';
+        loadHistory();
+    }
+
+    function showAuth() {
+        authContainer.style.display = 'flex';
+        mainApp.style.display = 'none';
+        btnSignOut.style.display = 'none';
+    }
+
+    // Login Form Submit
+    formLogin.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        if (!supabaseClient) {
+            alert('Supabase Client is not configured. Please set your supabase_url and supabase_key.');
+            return;
+        }
+
+        authStatus.innerHTML = '<span style="color:var(--orange);">Signing in...</span>';
+
+        try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+
+            authStatus.innerHTML = '<span style="color:var(--green); font-weight:600;">✓ Connected & Logged In!</span>';
+            setTimeout(() => { showDashboard(); }, 800);
+        } catch (err) {
+            authStatus.innerHTML = `<span style="color:var(--red);">❌ Error: ${err.message}</span>`;
+        }
+    });
+
+    // Signup Form Submit
+    formSignup.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('signup-email').value.trim();
+        const password = document.getElementById('signup-password').value;
+
+        if (!supabaseClient) {
+            alert('Supabase Client is not configured. Please set your supabase_url and supabase_key.');
+            return;
+        }
+
+        authStatus.innerHTML = '<span style="color:var(--orange);">Creating account...</span>';
+
+        try {
+            const { data, error } = await supabaseClient.auth.signUp({ email, password });
+            if (error) throw error;
+
+            if (data.session) {
+                authStatus.innerHTML = '<span style="color:var(--green); font-weight:600;">✓ Account created and signed in!</span>';
+                setTimeout(() => { showDashboard(); }, 800);
+            } else {
+                authStatus.innerHTML = '<span style="color:var(--green);">✓ Account created! Please check your email for confirmation link.</span>';
+            }
+        } catch (err) {
+            authStatus.innerHTML = `<span style="color:var(--red);">❌ Error: ${err.message}</span>`;
+        }
+    });
+
+    // Sign out button
+    btnSignOut.addEventListener('click', async () => {
+        if (supabaseClient) {
+            try {
+                await supabaseClient.auth.signOut();
+            } catch (err) {
+                console.log('Error signing out:', err);
+            }
+        }
+        showAuth();
+        document.getElementById('login-email').value = '';
+        document.getElementById('login-password').value = '';
+    });
+
+    // Run session check on load
+    checkUserSession();
+
+    function extractRememberNote(query) {
+        if (!query || !query.trim()) return null;
+        const match = query.match(/\bremember(?:\s+(?:that|to|this|note|always|:)|\b)\s*(.+)/i);
+        if (match) {
+            const extracted = match[1].trim();
+            if (extracted.length >= 3) {
+                let note = extracted.replace(/^(that\s+|to\s+|please\s+|we\s+should\s+|always\s+)/i, '').trim();
+                if (note) {
+                    note = note.charAt(0).toUpperCase() + note.slice(1);
+                }
+                return note;
+            }
+        }
+        return null;
+    }
 
 
 
