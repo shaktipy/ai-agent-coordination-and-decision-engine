@@ -7,10 +7,11 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from agents.utils.llm_factory import build_llm
 from agents.tools.radon_complexity_tool import cyclomatic_complexity_tool, maintainability_index_tool
 from agents.tools.nested_loop_tool import nested_loop_detector_tool
+from agents.utils.lang_detector import detect_language
 from models.schemas import AgentReport, Finding
 
-SYSTEM_PROMPT = """You are a Performance & Complexity Agent. Your job is to analyze code for cyclomatic complexity, deeply nested loops, O(n²) or worse operations, and other performance inefficiencies.
-You will be provided with code and raw static-analysis tool results.
+SYSTEM_PROMPT = """You are a Performance & Complexity Agent. Your job is to analyze source code across multiple programming languages (Python, JS/TS, Java, C/C++, Go, Rust, C#, PHP, Ruby, etc.) for cyclomatic complexity, deeply nested loops, O(n²) or worse algorithm inefficiencies, and memory/performance bottlenecks.
+You will be provided with code, its programming language, and raw static-analysis tool results.
 Your output must contain an explanation of each issue, why it is problematic, and a suggestion for refactoring.
 Provide your final output in a valid JSON format conforming to the AgentReport schema:
 {
@@ -37,6 +38,7 @@ class PerformanceAgent:
 
     def run(self, code: str, filename: str = "", context: str = "") -> AgentReport:
         try:
+            lang_key, lang_name = detect_language(code, filename)
             cc_res = cyclomatic_complexity_tool.invoke(code)
             mi_res = maintainability_index_tool.invoke(code)
             loops_res = nested_loop_detector_tool.invoke(code)
@@ -44,7 +46,7 @@ class PerformanceAgent:
             prompt = ""
             if context:
                 prompt += f"Memory & Context:\n{context}\n\n"
-            prompt += f"Source Code:\n{code}\n\nCyclomatic Complexity:\n{cc_res}\n\nMaintainability Index:\n{mi_res}\n\nNested Loops:\n{loops_res}\n"
+            prompt += f"Programming Language: {lang_name}\nFilename: {filename or 'Snippet'}\n\nSource Code:\n{code}\n\nCyclomatic Complexity:\n{cc_res}\n\nMaintainability Index:\n{mi_res}\n\nNested Loops:\n{loops_res}\n"
             messages = [
                 SystemMessage(content=SYSTEM_PROMPT),
                 HumanMessage(content=prompt)

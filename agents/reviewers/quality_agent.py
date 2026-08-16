@@ -7,10 +7,11 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from agents.utils.llm_factory import build_llm
 from agents.tools.pylint_scan_tool import pylint_scan_tool
 from agents.tools.naming_convention_tool import naming_convention_tool
+from agents.utils.lang_detector import detect_language
 from models.schemas import AgentReport, Finding
 
-SYSTEM_PROMPT = """You are a Code Quality & Best Practices Agent. Your job is to analyze code for PEP8 compliance, styling violations, bad naming conventions, code smells, and general best practices.
-You will be provided with code and raw static-analysis tool results.
+SYSTEM_PROMPT = """You are a Code Quality & Best Practices Agent. Your job is to analyze source code across multiple programming languages (Python, JS/TS, Java, C/C++, Go, Rust, C#, PHP, Ruby, etc.) for syntax conventions, styling rules, bad naming practices, code smells, and general best practices.
+You will be provided with code, its programming language, and raw static-analysis tool results.
 Your output must contain an explanation of each issue, its impact, and a suggestion for improving quality.
 Provide your final output in a valid JSON format conforming to the AgentReport schema:
 {
@@ -37,13 +38,14 @@ class QualityAgent:
 
     def run(self, code: str, filename: str = "", context: str = "") -> AgentReport:
         try:
+            lang_key, lang_name = detect_language(code, filename)
             pylint_res = pylint_scan_tool.invoke(code)
             naming_res = naming_convention_tool.invoke(code)
 
             prompt = ""
             if context:
                 prompt += f"Memory & Context:\n{context}\n\n"
-            prompt += f"Source Code:\n{code}\n\nPylint Results:\n{pylint_res}\n\nNaming Convention Check:\n{naming_res}\n"
+            prompt += f"Programming Language: {lang_name}\nFilename: {filename or 'Snippet'}\n\nSource Code:\n{code}\n\nPylint Results:\n{pylint_res}\n\nNaming Convention Check:\n{naming_res}\n"
             messages = [
                 SystemMessage(content=SYSTEM_PROMPT),
                 HumanMessage(content=prompt)

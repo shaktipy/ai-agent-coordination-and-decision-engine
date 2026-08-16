@@ -8,10 +8,11 @@ from agents.utils.llm_factory import build_llm
 from agents.tools.bandit_scan_tool import bandit_scan_tool
 from agents.tools.secret_pattern_tool import secret_pattern_scan_tool
 from agents.tools.unsafe_function_tool import unsafe_function_tool
+from agents.utils.lang_detector import detect_language
 from models.schemas import AgentReport, Finding
 
-SYSTEM_PROMPT = """You are a Security Review Agent. Your job is to analyze code for potential vulnerabilities, hardcoded secrets, and unsafe function usage.
-You will be provided with code and raw static-analysis tool results.
+SYSTEM_PROMPT = """You are a Security Review Agent. Your job is to analyze source code across multiple programming languages (Python, JavaScript, TypeScript, Java, C/C++, Go, Rust, C#, PHP, Ruby, etc.) for potential vulnerabilities, hardcoded secrets, injection risks, and unsafe function usage.
+You will be provided with code, its programming language, and raw static-analysis tool results.
 Your output must contain an explanation of each issue, why it is risky, and a suggestion for a fix.
 Provide your final output in a valid JSON format conforming to the AgentReport schema:
 {
@@ -38,6 +39,7 @@ class SecurityAgent:
 
     def run(self, code: str, filename: str = "", context: str = "") -> AgentReport:
         try:
+            lang_key, lang_name = detect_language(code, filename)
             bandit_res = bandit_scan_tool.invoke(code)
             secrets_res = secret_pattern_scan_tool.invoke(code)
             unsafe_res = unsafe_function_tool.invoke(code)
@@ -45,7 +47,7 @@ class SecurityAgent:
             prompt = ""
             if context:
                 prompt += f"Memory & Context:\n{context}\n\n"
-            prompt += f"Source Code:\n{code}\n\nBandit Results:\n{bandit_res}\n\nSecrets Scan:\n{secrets_res}\n\nUnsafe Functions:\n{unsafe_res}\n"
+            prompt += f"Programming Language: {lang_name}\nFilename: {filename or 'Snippet'}\n\nSource Code:\n{code}\n\nBandit Results:\n{bandit_res}\n\nSecrets Scan:\n{secrets_res}\n\nUnsafe Functions:\n{unsafe_res}\n"
             messages = [
                 SystemMessage(content=SYSTEM_PROMPT),
                 HumanMessage(content=prompt)

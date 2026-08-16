@@ -7,11 +7,12 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from agents.utils.llm_factory import build_llm
 from agents.tools.docstring_coverage_tool import docstring_coverage_tool
 from agents.tools.test_presence_tool import test_presence_tool
+from agents.utils.lang_detector import detect_language
 from models.schemas import AgentReport, Finding
 
-SYSTEM_PROMPT = """You are a Documentation & Test Coverage Agent. Your job is to check public functions/classes for docstrings, and check if appropriate tests exist.
-You will be provided with code and raw static-analysis tool results.
-Your output must contain suggestions on what needs documentation or tests, including test stub examples.
+SYSTEM_PROMPT = """You are a Documentation & Test Coverage Agent. Your job is to check public functions, classes, and methods across multiple programming languages (Python, JS/TS, Java, C/C++, Go, Rust, C#, PHP, Ruby, etc.) for documentation comments (docstrings, JSDoc, JavaDoc, Doxygen) and test suite presence.
+You will be provided with code, its programming language, and raw static-analysis tool results.
+Your output must contain suggestions on what needs documentation or unit tests, including language-appropriate test stubs (e.g. pytest, Jest, JUnit, Go testing, GoogleTest).
 Provide your final output in a valid JSON format conforming to the AgentReport schema:
 {
   "agent_name": "Documentation & Test Coverage Agent",
@@ -37,13 +38,14 @@ class DocsTestAgent:
 
     def run(self, code: str, filename: str = "", context: str = "") -> AgentReport:
         try:
+            lang_key, lang_name = detect_language(code, filename)
             docs_res = docstring_coverage_tool.invoke(code)
             test_res = test_presence_tool.invoke(filename)
 
             prompt = ""
             if context:
                 prompt += f"Memory & Context:\n{context}\n\n"
-            prompt += f"Source Code:\n{code}\n\nDocstring Coverage:\n{docs_res}\n\nTest Presence:\n{test_res}\n"
+            prompt += f"Programming Language: {lang_name}\nFilename: {filename or 'Snippet'}\n\nSource Code:\n{code}\n\nDocstring Coverage:\n{docs_res}\n\nTest Presence:\n{test_res}\n"
             messages = [
                 SystemMessage(content=SYSTEM_PROMPT),
                 HumanMessage(content=prompt)
