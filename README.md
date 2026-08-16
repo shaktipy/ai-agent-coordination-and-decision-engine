@@ -74,7 +74,9 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | **Aggregator** | Merges findings, computes health score (critical: −15, high: −8, medium: −4, low: −1), writes executive summary |
 | **MemoryManager** | Manages short-term context and long-term memory (recurring issues, learnings) for persistent AI awareness |
 | **ReportRenderer** | Builds styled multi-section PDF from `FinalReviewReport` via `reportlab` |
-| **FastAPI Server** | Serves REST API (`/api/review`, `/api/review/upload`, `/api/review/pdf`) and the web dashboard |
+| **Nexus Bot (RAG Assistant)** | AI Assistant with pulsing trigger, phone-sized modal UI, and TF-IDF / Gemini powered documentation RAG |
+| **RAG Engine (`rag_engine.py`)** | Document ingestion, chunking, and contextual answer retrieval from PDF/MD tool docs |
+| **FastAPI Server** | Serves REST API (`/api/review`, `/api/nexus/chat`, `/api/nexus/reload-docs`) and web dashboard |
 
 ---
 
@@ -82,12 +84,13 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 
 | Layer | Technology |
 |---|---|
-| Agent / LLM | LangChain, Groq (Llama-3.3-70b, Llama-3.1-8b-instant) |
+| Agent / LLM | LangChain, Groq (Llama-3.3-70b, Llama-3.1-8b-instant), Google Gemini AI |
+| RAG Engine | TF-IDF term frequency search, Markdown/PDF document parser, chunking pipeline |
 | Static Analysis | bandit, radon, pylint, AST (stdlib) |
 | Data Contracts | Pydantic v2 |
 | Web API | FastAPI, Uvicorn, Python-Multipart |
 | PDF Export | ReportLab |
-| Dashboard | HTML5, Vanilla CSS, JavaScript (CodeMirror editor) |
+| Dashboard & Bot UI | HTML5, Modern Vanilla CSS (animations & glassmorphism), JavaScript (CodeMirror & Nexus Bot controller) |
 | Tests | pytest |
 
 ---
@@ -103,6 +106,7 @@ pip install -r requirements.txt
 Create `.env` in the project root:
 ```env
 GROQ_API_KEY=your_groq_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
 ### 3 · Start the Application
@@ -153,12 +157,18 @@ ai-agent-coordination-engine/
 │   ├── aggregator.py
 │   └── report_renderer.py
 ├── api/
-│   └── server.py
+│   ├── server.py
+│   └── rag_engine.py          ← Nexus Bot RAG retrieval engine
+├── data/
+│   └── docs/                  ← Tool documentation (PDFs & MD)
+├── scripts/
+│   └── generate_docs.py       ← Documentation builder script
 ├── benchmark.py
 ├── docker-compose.yml
 ├── long_term_memory.json
 ├── models/
 │   └── schemas.py
+├── rag_documents_structure.txt ← RAG documentation structure guide
 ├── tests/
 │   ├── test_tools.py
 │   ├── test_orchestrator.py
