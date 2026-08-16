@@ -9,6 +9,11 @@
 
 A fully automated enterprise workflow platform. A central **Master Orchestrator (Decision Automation System)** analyses the user's request, decides which review dimension is needed, and dispatches to a team of specialised reviewer agents. All findings are merged by an **Aggregator** into a structured health-scored report, exportable as a **PDF** or browsable in a dark-mode **Web Dashboard**.
 
+### ✨ Key Features
+- **Multi-Language Code Analysis**: Deep syntax/AST support for Python, plus regex-powered heuristic analysis for JavaScript, TypeScript, Java, C++, Go, Rust, C#, PHP, and Ruby.
+- **Dynamic Analysis Graph**: Interactive dual-axis Chart.js visualization mapping review scores and issue severity.
+- **Live Auto-Detect Paste Mode**: Automatically identifies the language of pasted code and adjusts CodeMirror syntax highlighting and analysis context dynamically.
+
 ---
 
 ## 📸 Screenshots
@@ -90,7 +95,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | Data Contracts | Pydantic v2 |
 | Web API | FastAPI, Uvicorn, Python-Multipart |
 | PDF Export | ReportLab |
-| Dashboard & Bot UI | HTML5, Modern Vanilla CSS (animations & glassmorphism), JavaScript (CodeMirror & Nexus Bot controller) |
+| Dashboard & Bot UI | HTML5, CSS (animations & glassmorphism), JavaScript (Chart.js, CodeMirror & Nexus Bot) |
 | Tests | pytest |
 
 ---
@@ -152,7 +157,8 @@ ai-agent-coordination-engine/
 │   │   └── file_manager_tool.py   ← read-only
 │   ├── utils/
 │   │   ├── llm_factory.py
-│   │   └── memory_manager.py
+│   │   ├── memory_manager.py
+│   │   └── lang_detector.py       ← Multi-language heuristic detection
 │   ├── orchestrator.py
 │   ├── aggregator.py
 │   └── report_renderer.py
@@ -172,7 +178,8 @@ ai-agent-coordination-engine/
 ├── tests/
 │   ├── test_tools.py
 │   ├── test_orchestrator.py
-│   └── test_performance.py
+│   ├── test_performance.py
+│   └── test_multilang.py      ← Multi-language regex & detection tests
 ├── web/
 │   ├── index.html
 │   ├── style.css

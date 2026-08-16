@@ -103,6 +103,26 @@
                 <div class="tab-content">
                     <!-- Paste mode -->
                     <div id="paste-area" class="tab-pane active">
+                        <!-- Language Selector Row -->
+                        <div class="lang-selector-row">
+                            <div class="lang-detected-badge" id="lang-detected-badge">
+                                <span class="lang-badge-dot"></span>
+                                <span id="lang-badge-text">Auto-Detect</span>
+                            </div>
+                            <select id="lang-selector" class="lang-select">
+                                <option value="auto">🔍 Auto-Detect Language</option>
+                                <option value="python">🐍 Python</option>
+                                <option value="javascript">🟨 JavaScript</option>
+                                <option value="typescript">🔷 TypeScript</option>
+                                <option value="java">☕ Java</option>
+                                <option value="cpp">⚙️ C / C++</option>
+                                <option value="go">🐹 Go</option>
+                                <option value="rust">🦀 Rust</option>
+                                <option value="csharp">💠 C#</option>
+                                <option value="php">🐘 PHP</option>
+                                <option value="ruby">💎 Ruby</option>
+                            </select>
+                        </div>
                         <textarea id="code-editor"></textarea>
                     </div>
                     <!-- Upload mode -->
@@ -111,8 +131,9 @@
                             <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                             </svg>
-                            <p>Drag &amp; drop a <strong>.py</strong> file, or <span class="highlight">browse</span></p>
-                            <input type="file" id="file-input" accept=".py,.txt,.js,.ts,.java,.cs,.go,.rb,.rs,.cpp,.c" style="display:none">
+                            <p>Drag &amp; drop any source file, or <span class="highlight">browse</span></p>
+                            <p style="font-size:0.75rem; color: var(--text-secondary); margin-top: 4px;">.py · .js · .ts · .java · .go · .rs · .cpp · .c · .cs · .php · .rb</p>
+                            <input type="file" id="file-input" accept=".py,.txt,.js,.ts,.java,.cs,.go,.rb,.rs,.cpp,.c,.php" style="display:none">
                             <div id="file-info" class="file-info" style="display:none">
                                 <span class="file-name">filename.py</span>
                                 <button id="btn-remove-file" class="btn-icon" title="Remove file">✕</button>
@@ -178,7 +199,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                         <h3>No Report Yet</h3>
-                        <p>Paste your Python code, add optional instructions, and click Analyse to get a full AI-powered review.</p>
+                        <p>Paste or upload your source code (Python, JS, TS, Java, Go, C/C++, Rust, C#, PHP, Ruby), add optional instructions, and click Analyse to get a full AI-powered review.</p>
                     </div>
 
                     <!-- Skeleton loader (shown while analysing) -->
@@ -425,8 +446,17 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+    <!-- CodeMirror Language Modes -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
-    <script src="app.js?v=5.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/go/go.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/rust/rust.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/php/php.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ruby/ruby.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
+    <script src="app.js?v=6.0"></script>
 </body>
 </html>
 

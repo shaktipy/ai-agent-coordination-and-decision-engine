@@ -35,6 +35,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ── CodeMirror Editor ────────────────────────────────────────
+    const CM_MODE_MAP = {
+        python:     'python',
+        javascript: 'javascript',
+        typescript: 'javascript',
+        java:       'text/x-java',
+        cpp:        'text/x-c++src',
+        c:          'text/x-csrc',
+        go:         'text/x-go',
+        rust:       'rust',
+        csharp:     'text/x-csharp',
+        php:        'php',
+        ruby:       'ruby',
+    };
+
     const editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
         mode: 'python',
         theme: 'darcula',
@@ -47,8 +61,83 @@ document.addEventListener('DOMContentLoaded', () => {
     editor.setValue(
         `# Example: paste your Python code here\n\ndef vulnerable_fn(data):\n    api_key = "sk-ABCDEFGH1234567890"\n    eval(data)                         # unsafe\n    for i in range(1000):\n        for j in range(1000):          # O(n²) nested loop\n            pass\n`
     );
-    // Force CodeMirror to recalculate gutter width after full render
     setTimeout(() => editor.refresh(), 0);
+
+    // ── Language Detection (Live, for Paste Mode) ────────────────
+    const langSelector   = document.getElementById('lang-selector');
+    const langBadgeEl    = document.getElementById('lang-detected-badge');
+    const langBadgeText  = document.getElementById('lang-badge-text');
+
+    const LANG_NAMES = {
+        auto:       'Auto-Detect',
+        python:     '🐍 Python',
+        javascript: '🟨 JavaScript',
+        typescript: '🔷 TypeScript',
+        java:       '☕ Java',
+        cpp:        '⚙️ C/C++',
+        c:          '⚙️ C',
+        go:         '🐹 Go',
+        rust:       '🦀 Rust',
+        csharp:     '💠 C#',
+        php:        '🐘 PHP',
+        ruby:       '💎 Ruby',
+    };
+
+    let _detectTimeout = null;
+    let _detectedLang  = 'python';
+
+    function clientDetectLang(code) {
+        if (!code || code.trim().length < 10) return null;
+        if (/^\s*(def |class |import |from \w+ import|if __name__)/m.test(code)) return 'python';
+        if (/^\s*(import React|const |let |var |function |console\.log|export default)/m.test(code)) return 'javascript';
+        if (/^\s*(interface |type [A-Z]|:\s*(string|number|boolean|any))/m.test(code)) return 'typescript';
+        if (/^\s*(public class |import java\.|System\.out\.println)/m.test(code)) return 'java';
+        if (/^\s*(#include <|std::|int main\(|cout <<)/m.test(code)) return 'cpp';
+        if (/^\s*(package main|func |import \(|fmt\.Println)/m.test(code)) return 'go';
+        if (/^\s*(fn main|let mut |use std::|println!)/m.test(code)) return 'rust';
+        if (/^\s*(using System;|namespace |Console\.WriteLine)/m.test(code)) return 'csharp';
+        if (/^\s*(<\?php|\$this->|echo )/m.test(code)) return 'php';
+        return null;
+    }
+
+    function applyLang(lang) {
+        _detectedLang = lang || 'python';
+        const cmMode = CM_MODE_MAP[_detectedLang] || 'python';
+        editor.setOption('mode', cmMode);
+        const displayName = LANG_NAMES[_detectedLang] || _detectedLang;
+        langBadgeText.textContent = '✓ ' + displayName;
+        langBadgeEl.classList.remove('detecting');
+    }
+
+    // When user manually picks a language
+    langSelector.addEventListener('change', () => {
+        const val = langSelector.value;
+        if (val === 'auto') {
+            const detected = clientDetectLang(editor.getValue());
+            applyLang(detected || 'python');
+            langBadgeText.textContent = '🔍 Auto: ' + (LANG_NAMES[detected || 'python'] || 'Python');
+        } else {
+            applyLang(val);
+        }
+    });
+
+    // Live detection on code change (debounced 600ms)
+    editor.on('change', () => {
+        if (langSelector.value !== 'auto') return;
+        clearTimeout(_detectTimeout);
+        langBadgeText.textContent = 'Detecting…';
+        langBadgeEl.classList.add('detecting');
+        _detectTimeout = setTimeout(() => {
+            const detected = clientDetectLang(editor.getValue());
+            if (detected) {
+                applyLang(detected);
+                langBadgeText.textContent = '🔍 Auto: ' + (LANG_NAMES[detected] || detected);
+            } else {
+                applyLang('python');
+                langBadgeText.textContent = '🔍 Auto: Python';
+            }
+        }, 600);
+    });
 
     // ── DOM References ───────────────────────────────────────────
     const btnPaste      = document.getElementById('btn-mode-paste');
@@ -250,11 +339,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             if (mode === 'paste') {
+                // Build a pseudo-filename from detected language for backend hint
+                const langExtMap = {
+                    python: 'snippet.py', javascript: 'snippet.js', typescript: 'snippet.ts',
+                    java: 'Snippet.java', cpp: 'snippet.cpp', c: 'snippet.c',
+                    go: 'snippet.go', rust: 'snippet.rs', csharp: 'Snippet.cs',
+                    php: 'snippet.php', ruby: 'snippet.rb'
+                };
+                const filenameHint = langExtMap[_detectedLang] || 'snippet.py';
                 const res = await fetch('/api/review', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         code: editor.getValue(),
+                        filename: filenameHint,
                         query,
                         session_id: sessionId
                     })
