@@ -4,7 +4,7 @@
 
 /* ── Google Fonts are loaded in index.html ── */
 
-/* ── CSS Custom Properties ──────────────────────────────────────── */
+/* ── CSS Custom Properties (Original Light Theme) ─────────────── */
 :root {
     --bg-primary:     #FFFFFF;
     --bg-secondary:   #F8F9FA;
@@ -43,6 +43,35 @@
     --transition:   all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ── Dark Mode Variables (Space Theme) ──────────────────────────── */
+body.dark-mode {
+    --primary-blue:   #4a90e2;
+    --secondary-blue: #64b5f6;
+    --light-blue:     rgba(74, 144, 226, 0.3);
+    --very-light-blue:rgba(26, 35, 126, 0.2);
+    --dark-blue:      #1a237e;
+
+    --bg-primary:     #000428;
+    --bg-secondary:   #004e92;
+    --bg-glass:       rgba(10, 25, 47, 0.85);
+    --bg-glass-2:     rgba(0, 78, 146, 0.3);
+    --bg-tertiary:    #004e92;
+    --bg-input:       rgba(26, 35, 126, 0.2);
+
+    --accent:         #4a90e2;
+    --accent-glow:    rgba(74, 144, 226, 0.3);
+    --accent-hover:   #64b5f6;
+
+    --text-primary:   #ffffff;
+    --text-secondary: #e3f2fd;
+    --text-muted:     #bbdefb;
+
+    --border-color:   #1e3a5f;
+    --border-active:  #4a90e2;
+
+    --shadow-glass: 0 8px 32px rgba(0, 78, 146, 0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
 /* ── Reset ──────────────────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -55,10 +84,16 @@ body {
     min-height: 100vh;
     overflow-x: hidden;
     position: relative;
+    transition: var(--transition);
 }
 
-/* ── Animated Gradient Mesh Background ─────────────────────────── */
-body::before {
+body.dark-mode {
+    background: linear-gradient(135deg, #000428 0%, #004e92 100%);
+    background-attachment: fixed;
+}
+
+/* ── Animated Gradient Mesh Background (Light Theme) ───────────── */
+body:not(.dark-mode)::before {
     content: '';
     position: fixed;
     inset: 0;
@@ -74,6 +109,53 @@ body::before {
 @keyframes meshDrift {
     0%   { opacity: 1; transform: scale(1) translate(0, 0); }
     100% { opacity: 0.85; transform: scale(1.05) translate(15px, -15px); }
+}
+
+/* Space background stars effect for dark mode */
+body.dark-mode::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+        radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+        radial-gradient(2px 2px at 40px 70px, #fff, transparent),
+        radial-gradient(2px 2px at 50px 160px, #ddd, transparent),
+        radial-gradient(2px 2px at 90px 40px, #fff, transparent),
+        radial-gradient(2px 2px at 130px 80px, #fff, transparent),
+        radial-gradient(2px 2px at 160px 120px, #ddd, transparent);
+    background-repeat: repeat;
+    background-size: 200px 200px;
+    z-index: -1;
+    opacity: 0.3;
+}
+
+/* Floating planet animation */
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(10deg); }
+}
+
+.planet-float {
+    position: fixed;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle at 30% 30%, #4a90e2, #1a237e);
+    border-radius: 50%;
+    box-shadow: 0 0 80px rgba(74, 144, 226, 0.5);
+    animation: float 20s infinite ease-in-out;
+    z-index: -1;
+    opacity: 0;
+    top: 20%;
+    right: 10%;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+
+body.dark-mode .planet-float {
+    opacity: 0.1;
 }
 
 /* ── App Container ──────────────────────────────────────────────── */
@@ -718,6 +800,12 @@ header {
     box-shadow: 0 2px 12px rgba(255, 123, 0, 0.06);
 }
 
+body.dark-mode .report-header {
+    background: linear-gradient(135deg, rgba(74, 144, 226, 0.08), rgba(0, 4, 40, 0.85));
+    border: 1px solid rgba(74, 144, 226, 0.2);
+    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
+}
+
 .report-header::before {
     content: '';
     position: absolute;
@@ -785,6 +873,10 @@ header {
     font-size: 0.78rem;
 }
 
+body.dark-mode .exec-summary h3 {
+    color: var(--text-muted);
+}
+
 .exec-summary p {
     color: var(--text-primary);
     font-size: 0.9rem;
@@ -835,6 +927,7 @@ header {
 }
 
 .accordion-item:hover { border-color: rgba(0, 0, 0, 0.18); }
+body.dark-mode .accordion-item:hover { border-color: rgba(74, 144, 226, 0.4); }
 
 .accordion-item.has-critical { border-color: rgba(239, 68, 68, 0.35); }
 .accordion-item.has-high     { border-color: rgba(255, 123, 0, 0.3); }
@@ -851,6 +944,7 @@ header {
 }
 
 .accordion-header:hover { background: rgba(0, 0, 0, 0.03); }
+body.dark-mode .accordion-header:hover { background: rgba(255, 255, 255, 0.05); }
 
 .accordion-title {
     font-weight: 700;
@@ -914,21 +1008,28 @@ header {
     display: none;
     padding: 18px;
     border-top: 1px solid var(--border-color);
-    background: #FAFAFA;
+    background: var(--bg-primary);
     animation: slideDown 0.2s ease;
+}
+
+body.dark-mode .accordion-content {
+    background: var(--bg-glass);
 }
 
 .accordion-content.open { display: block; }
 
 .agent-summary {
     font-style: italic;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     margin-bottom: 14px;
     font-size: 0.88rem;
     line-height: 1.55;
     padding-left: 10px;
     border-left: 2px solid var(--border-color);
 }
+
+body.dark-mode .accordion-content .agent-summary { color: var(--text-primary); }
+
 
 /* ── Findings Table ─────────────────────────────────────────────── */
 .findings-table {
@@ -940,14 +1041,20 @@ header {
 
 .findings-table th {
     text-align: left;
-    background: #F1F3F5;
+    background: var(--bg-secondary);
     padding: 9px 12px;
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     font-weight: 700;
     border-bottom: 1px solid var(--border-color);
+}
+
+body.dark-mode .findings-table th {
+    background: rgba(255, 255, 255, 0.07);
+    color: #e3f2fd;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
 }
 
 .findings-table td {
@@ -956,11 +1063,20 @@ header {
     vertical-align: top;
     line-height: 1.45;
     color: var(--text-primary);
+    background: var(--bg-primary);
+}
+
+body.dark-mode .findings-table td {
+    background: rgba(255, 255, 255, 0.03);
+    color: #e3f2fd;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 
 .findings-table tr:last-child td { border-bottom: none; }
 
 .findings-table tr:hover td { background: rgba(255, 123, 0, 0.03); }
+body.dark-mode .findings-table tr:hover td { background: rgba(74, 144, 226, 0.12); }
+
 
 .severity-tag {
     display: inline-flex;
@@ -1207,15 +1323,15 @@ header {
     margin-top: 6px;
 }
 
-/* ── CodeMirror Light Override ────────────────────────────────── */
+/* ── CodeMirror Theme Adaptation ────────────────────────────────── */
 .CodeMirror {
-    background: #FFFFFF !important;
-    color: #1A1E26 !important;
+    background: var(--bg-input) !important;
+    color: var(--text-primary) !important;
     border: 1px solid var(--border-color) !important;
     /* DO NOT override position/overflow — CodeMirror manages its own layout */
 }
 .CodeMirror-gutters {
-    background: #F8F9FA !important;
+    background: var(--bg-secondary) !important;
     border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
     /* DO NOT override position/left/z-index — breaks gutter alignment */
 }
@@ -1717,6 +1833,15 @@ header {
     max-height: 80px;
 }
 
+.nexus-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+body.dark-mode .nexus-input::placeholder {
+    color: rgba(187, 222, 251, 0.55);
+}
+
 .nexus-send-btn {
     background: var(--accent);
     color: #FFFFFF;
@@ -2027,7 +2152,7 @@ header {
 }
 
 .graph-modal-card {
-    background: var(--bg-secondary);
+    background: var(--bg-glass);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     width: 100%;
@@ -2211,6 +2336,11 @@ header {
     outline: none;
     transition: var(--transition);
     min-width: 200px;
+}
+
+.lang-select option {
+    background: var(--bg-primary);
+    color: var(--text-primary);
 }
 
 .lang-select:hover, .lang-select:focus {

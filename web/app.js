@@ -8,6 +8,35 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastReport = null;
     let supabaseClient = null;
 
+    // ── Theme Toggle ─────────────────────────────────────────────
+    const btnThemeToggle = document.getElementById('btn-theme-toggle');
+    const isDarkMode = localStorage.getItem('nexus_theme') === 'dark';
+    
+    function applyTheme(dark) {
+        if (dark) {
+            document.body.classList.add('dark-mode');
+            if(btnThemeToggle) btnThemeToggle.innerHTML = '☀️ Light';
+        } else {
+            document.body.classList.remove('dark-mode');
+            if(btnThemeToggle) btnThemeToggle.innerHTML = '🌙 Dark';
+        }
+    }
+    
+    // Apply initial theme
+    applyTheme(isDarkMode);
+
+    if (btnThemeToggle) {
+        btnThemeToggle.addEventListener('click', () => {
+            const isDarkNow = document.body.classList.contains('dark-mode');
+            applyTheme(!isDarkNow);
+            localStorage.setItem('nexus_theme', !isDarkNow ? 'dark' : 'light');
+            if (editor) {
+                // Adjust CodeMirror theme based on Dark/Light if needed, or leave darcula
+                // editor.setOption('theme', !isDarkNow ? 'darcula' : 'default');
+            }
+        });
+    }
+
     function initSupabase() {
         const url = (typeof CONFIG !== 'undefined') ? CONFIG.SUPABASE_URL : null;
         const key = (typeof CONFIG !== 'undefined') ? CONFIG.SUPABASE_KEY : null;

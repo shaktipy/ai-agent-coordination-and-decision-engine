@@ -179,7 +179,10 @@ NEXUS BOT ANSWER:"""
             clean_text = chunk.text.replace(f"Document: {chunk.doc_name}\nSection: {chunk.section}\nContent:\n", "").strip()
             # Enforce clean line breaks before each bullet point item
             formatted_text = clean_text.replace(" - **", "\n- **").replace(" • **", "\n• **")
-            answer_parts.append(f"### {chunk.section}\n{formatted_text}")
+            
+            # Remove numbering from section headers (e.g., "4. Security agent" -> "Security agent")
+            clean_section = re.sub(r'^\d+\.\s*', '', chunk.section)
+            answer_parts.append(f"### {clean_section}\n{formatted_text}")
 
         return {
             "answer": "\n\n".join(answer_parts),
