@@ -235,9 +235,39 @@ async def get_agents():
     ]
 
 
+
+from api.rag_engine import rag_engine
+
+class NexusChatRequest(BaseModel):
+    message: str
+
+@app.post("/api/nexus/chat")
+async def nexus_chat(req: NexusChatRequest):
+    """Endpoint for Nexus Bot RAG chat queries."""
+    try:
+        query = req.message or ""
+        if not query.strip():
+            raise HTTPException(status_code=400, detail="Message cannot be empty")
+        
+        response = rag_engine.answer_question(query)
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/nexus/reload-docs")
+async def nexus_reload_docs():
+    """Reloads/Re-indexes tool documentation files."""
+    try:
+        rag_engine.load_documents()
+        return {"status": "success", "chunk_count": len(rag_engine.chunks)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # Serve the web dashboard
 web_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")
 if os.path.exists(web_path):
     app.mount("/", StaticFiles(directory=web_path, html=True), name="web")
+
 
 
