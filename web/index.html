@@ -192,6 +192,50 @@
 
                     <!-- Report content -->
                     <div class="report-content" id="report-content">
+
+                        <!-- ── DYNAMIC ANALYSIS SCORE GRAPH CARD ── -->
+                        <div class="graph-card" id="graph-card">
+                            <div class="graph-header">
+                                <div class="graph-title-group">
+                                    <h3>📊 Dynamic Analysis Score & Checks Breakdown</h3>
+                                    <span id="graph-status-badge" class="graph-status-badge">HEALTHY</span>
+                                </div>
+                                <button id="btn-expand-graph" class="btn-expand-graph" title="Expand Graph View">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                                    </svg>
+                                    <span>Expand Graph</span>
+                                </button>
+                            </div>
+
+                            <div class="graph-body">
+                                <div class="score-summary-box">
+                                    <div class="score-ring">
+                                        <svg class="progress-ring" width="110" height="110">
+                                            <circle class="progress-ring__circle-bg" stroke-width="8" fill="transparent" r="47" cx="55" cy="55"/>
+                                            <circle class="progress-ring__circle" stroke="#10B981" stroke-width="8" fill="transparent" r="47" cx="55" cy="55"/>
+                                        </svg>
+                                        <div class="score-val" id="score-val">—</div>
+                                    </div>
+                                    <div class="score-meta">
+                                        <div class="score-label">Overall Health Score</div>
+                                        <div class="score-subtext" id="score-subtext">Score ≥ 75 (Passing)</div>
+                                    </div>
+                                </div>
+
+                                <div class="graph-bars-container">
+                                    <div class="graph-bars-title">Active Checks Dimension Score</div>
+                                    <div id="graph-checks-bars" class="graph-checks-bars">
+                                        <!-- Dynamically generated per active agent check -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="graph-footer" id="graph-severity-badges">
+                                <!-- Severity breakdown badges -->
+                            </div>
+                        </div>
+
                         <!-- Agent Breakdowns (FIRST — findings on top) -->
                         <div class="agent-breakdowns">
                             <div class="agent-breakdowns-header">
@@ -203,17 +247,7 @@
 
                         <!-- Score + Executive Summary (BELOW findings) -->
                         <div class="report-header">
-                            <div class="score-card">
-                                <div class="score-ring">
-                                    <svg class="progress-ring" width="110" height="110">
-                                        <circle class="progress-ring__circle-bg" stroke-width="8" fill="transparent" r="47" cx="55" cy="55"/>
-                                        <circle class="progress-ring__circle" stroke="#10B981" stroke-width="8" fill="transparent" r="47" cx="55" cy="55"/>
-                                    </svg>
-                                    <div class="score-val" id="score-val">—</div>
-                                </div>
-                                <div class="score-label">Health Score</div>
-                            </div>
-                            <div class="exec-summary">
+                            <div class="exec-summary" style="width: 100%;">
                                 <h3>Executive Summary</h3>
                                 <p id="exec-summary-text">Analysing…</p>
                                 <div class="report-actions">
@@ -332,6 +366,62 @@
         </div>
     </div>
 
+    <!-- Expand Graph Full-Screen Modal Overlay -->
+    <div id="graph-modal-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-card graph-modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon">📊</span>
+                    <div>
+                        <h2>Expanded Health & Risk Analytics</h2>
+                        <p class="modal-subtitle">Detailed active checks breakdown and severity metrics</p>
+                    </div>
+                </div>
+                <button id="btn-close-graph-modal" class="btn-icon modal-close-btn" title="Close modal">✕</button>
+            </div>
+
+            <div class="modal-body graph-modal-body">
+                <div class="modal-score-banner" id="modal-score-banner">
+                    <div class="modal-score-gauge">
+                        <svg width="140" height="140" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" class="progress-ring__circle-bg" stroke-width="10" fill="none"/>
+                            <circle id="modal-gauge-circle" cx="60" cy="60" r="50" class="progress-ring__circle" stroke="#10B981" stroke-width="10" fill="none"/>
+                        </svg>
+                        <div class="modal-gauge-val" id="modal-score-val">0</div>
+                    </div>
+                    <div class="modal-score-info">
+                        <div class="modal-status-pill" id="modal-status-pill">PASSED (75+)</div>
+                        <h3 id="modal-score-title">Codebase Quality Assessment</h3>
+                        <p id="modal-score-desc">Overall evaluation across all executed analysis modules.</p>
+                    </div>
+                </div>
+
+                <div class="modal-graph-grid">
+                    <div class="modal-graph-box" style="grid-column: span 2;">
+                        <h4>📈 Visual Factor & Risk Analysis Chart</h4>
+                        <div style="position: relative; height: 260px; width: 100%;">
+                            <canvas id="modal-chart-canvas"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="modal-graph-box">
+                        <h4>Dimensions Breakdown</h4>
+                        <div id="modal-checks-bars" class="modal-checks-bars">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                    <div class="modal-graph-box">
+                        <h4>Severity Distribution</h4>
+                        <div id="modal-severity-chart" class="modal-severity-chart">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>

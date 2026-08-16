@@ -1,30 +1,30 @@
 {
     "user_preferences": {},
-    "past_reviews_count": 64,
+    "past_reviews_count": 85,
     "recurring_issues": [
         {
             "id": "hardcoded_api_key",
             "title": "Hardcoded API Key",
             "agent": "Security Review Agent",
             "severity": "CRITICAL",
-            "occurrences": 47,
-            "last_seen": "2026-08-16 17:28:35"
+            "occurrences": 56,
+            "last_seen": "2026-08-16 21:24:31"
         },
         {
             "id": "use_of_eval___function",
             "title": "Use of eval() Function",
             "agent": "Security Review Agent",
             "severity": "HIGH",
-            "occurrences": 44,
-            "last_seen": "2026-08-16 17:28:35"
+            "occurrences": 53,
+            "last_seen": "2026-08-16 21:24:31"
         },
         {
             "id": "inefficient_nested_loop",
             "title": "Inefficient Nested Loop Depth",
             "agent": "Security Review Agent",
             "severity": "MEDIUM",
-            "occurrences": 43,
-            "last_seen": "2026-08-16 17:28:35"
+            "occurrences": 52,
+            "last_seen": "2026-08-16 21:24:31"
         },
         {
             "id": "missing_function_documentation",

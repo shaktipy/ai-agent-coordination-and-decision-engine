@@ -323,9 +323,10 @@ document.addEventListener('DOMContentLoaded', () => {
         emptyState.style.display = 'none';
         reportContent.style.display = 'flex';
 
-        // Score
+        // Score & Dynamic Graph
         scoreVal.textContent = report.overall_score;
         setProgress(report.overall_score);
+        renderDynamicGraph(report);
 
         // Executive summary
         execText.textContent = report.executive_summary;
@@ -337,6 +338,243 @@ document.addEventListener('DOMContentLoaded', () => {
         // Build accordion
         accordion.innerHTML = '';
         report.reports.forEach(rep => buildAccordionItem(rep));
+    }
+
+    // ── Dynamic Graph Visualizer ─────────────────────────────────
+    function renderDynamicGraph(report) {
+        const score = report.overall_score;
+        const isGreen = score >= 75;
+        const mainColor = isGreen ? '#10B981' : '#EF4444';
+
+        const graphCard = document.getElementById('graph-card');
+        const statusBadge = document.getElementById('graph-status-badge');
+        const scoreSubtext = document.getElementById('score-subtext');
+
+        if (graphCard) {
+            graphCard.className = `graph-card ${isGreen ? 'theme-green' : 'theme-red'}`;
+        }
+        if (statusBadge) {
+            statusBadge.className = `graph-status-badge ${isGreen ? 'badge-green' : 'badge-red'}`;
+            statusBadge.textContent = isGreen ? `HEALTHY (${score}/100)` : `CRITICAL (${score}/100)`;
+        }
+        if (scoreSubtext) {
+            scoreSubtext.textContent = isGreen ? 'Score ≥ 75 (Passing)' : 'Score < 75 (Action Required)';
+            scoreSubtext.style.color = mainColor;
+        }
+
+        // Calculate per-agent scores & severity counts
+        const agentScores = [];
+        const severityCounts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+
+        report.reports.forEach(rep => {
+            let deductions = 0;
+            rep.findings.forEach(f => {
+                const sev = f.severity.toLowerCase();
+                if (severityCounts[sev] !== undefined) severityCounts[sev]++;
+                if (sev === 'critical') deductions += 15;
+                else if (sev === 'high') deductions += 8;
+                else if (sev === 'medium') deductions += 4;
+                else if (sev === 'low') deductions += 1;
+            });
+            const agentScore = Math.max(0, Math.min(100, 100 - deductions));
+            agentScores.push({
+                name: rep.agent_name.replace(' Review Agent', '').replace(' Agent', '').replace(' & Complexity', ''),
+                score: agentScore,
+                findingsCount: rep.findings.length
+            });
+        });
+
+        // Populate Dimension Check Bars
+        const checksBarsContainer = document.getElementById('graph-checks-bars');
+        if (checksBarsContainer) {
+            checksBarsContainer.innerHTML = agentScores.map(item => {
+                const itemIsGreen = item.score >= 75;
+                const barColor = itemIsGreen ? '#10B981' : '#EF4444';
+                return `
+                    <div class="check-bar-item">
+                        <div class="check-bar-header">
+                            <span>${esc(item.name)}</span>
+                            <span style="color: ${barColor}">${item.score}%</span>
+                        </div>
+                        <div class="check-bar-bg">
+                            <div class="check-bar-fill" style="width: ${item.score}%; background: ${barColor};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Populate Severity Badges
+        const severityBadgesContainer = document.getElementById('graph-severity-badges');
+        if (severityBadgesContainer) {
+            severityBadgesContainer.innerHTML = `
+                <div class="sev-badge critical">Critical: ${severityCounts.critical}</div>
+                <div class="sev-badge high">High: ${severityCounts.high}</div>
+                <div class="sev-badge medium">Medium: ${severityCounts.medium}</div>
+                <div class="sev-badge low">Low: ${severityCounts.low}</div>
+            `;
+        }
+
+        // Modal integration
+        setupGraphModal(report, agentScores, severityCounts, isGreen, mainColor);
+    }
+
+    function setupGraphModal(report, agentScores, severityCounts, isGreen, mainColor) {
+        const btnExpand = document.getElementById('btn-expand-graph');
+        const btnClose = document.getElementById('btn-close-graph-modal');
+        const overlay = document.getElementById('graph-modal-overlay');
+
+        if (!overlay) return;
+
+        if (btnExpand) {
+            btnExpand.onclick = () => {
+                overlay.style.display = 'flex';
+                // Render high-res gauge & modal breakdown
+                const modalVal = document.getElementById('modal-score-val');
+                const modalCircle = document.getElementById('modal-gauge-circle');
+                const modalStatusPill = document.getElementById('modal-status-pill');
+
+                if (modalVal) modalVal.textContent = report.overall_score;
+                if (modalCircle) {
+                    const r = 50;
+                    const circ = 2 * Math.PI * r;
+                    modalCircle.style.strokeDasharray = `${circ} ${circ}`;
+                    modalCircle.style.strokeDashoffset = circ - (report.overall_score / 100) * circ;
+                    modalCircle.setAttribute('stroke', mainColor);
+                }
+                if (modalStatusPill) {
+                    modalStatusPill.textContent = isGreen ? 'PASSED (75+ Score)' : 'ACTION REQUIRED (<75 Score)';
+                    modalStatusPill.style.background = isGreen ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+                    modalStatusPill.style.color = mainColor;
+                }
+
+                // Modal checks bars
+                const modalBars = document.getElementById('modal-checks-bars');
+                if (modalBars) {
+                    modalBars.innerHTML = agentScores.map(item => `
+                        <div class="check-bar-item" style="margin-bottom:10px">
+                            <div class="check-bar-header">
+                                <span>${esc(item.name)}</span>
+                                <span style="color: ${item.score >= 75 ? '#10B981' : '#EF4444'}">${item.score}%</span>
+                            </div>
+                            <div class="check-bar-bg" style="height:10px">
+                                <div class="check-bar-fill" style="width: ${item.score}%; background: ${item.score >= 75 ? '#10B981' : '#EF4444'};"></div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Modal severity chart
+                const modalSevChart = document.getElementById('modal-severity-chart');
+                if (modalSevChart) {
+                    modalSevChart.innerHTML = `
+                        <div class="severity-chart-row" style="border-left:4px solid #EF4444"><span>Critical Issues</span><span style="color:#EF4444">${severityCounts.critical}</span></div>
+                        <div class="severity-chart-row" style="border-left:4px solid #F59E0B"><span>High Severity</span><span style="color:#F59E0B">${severityCounts.high}</span></div>
+                        <div class="severity-chart-row" style="border-left:4px solid #3B82F6"><span>Medium Severity</span><span style="color:#3B82F6">${severityCounts.medium}</span></div>
+                        <div class="severity-chart-row" style="border-left:4px solid #10B981"><span>Low Severity</span><span style="color:#10B981">${severityCounts.low}</span></div>
+                    `;
+                }
+
+                // Render Visual Chart using Chart.js
+                const canvas = document.getElementById('modal-chart-canvas');
+                if (canvas && window.Chart) {
+                    if (window.modalChartInstance) {
+                        window.modalChartInstance.destroy();
+                    }
+                    const ctx = canvas.getContext('2d');
+
+                    const labels = agentScores.map(a => a.name);
+                    const scoresData = agentScores.map(a => a.score);
+                    const findingsData = agentScores.map(a => a.findingsCount);
+
+                    const barBgColor = isGreen ? 'rgba(16, 185, 129, 0.7)' : 'rgba(239, 68, 68, 0.7)';
+                    const barBorderColor = isGreen ? '#10B981' : '#EF4444';
+
+                    window.modalChartInstance = new window.Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Dimension Check Score (%)',
+                                    data: scoresData,
+                                    backgroundColor: barBgColor,
+                                    borderColor: barBorderColor,
+                                    borderWidth: 2,
+                                    borderRadius: 6,
+                                    yAxisID: 'y'
+                                },
+                                {
+                                    label: 'Detected Issues Count',
+                                    data: findingsData,
+                                    backgroundColor: 'rgba(245, 158, 11, 0.7)',
+                                    borderColor: '#F59E0B',
+                                    borderWidth: 2,
+                                    borderRadius: 6,
+                                    yAxisID: 'y1'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    labels: { color: '#94A3B8', font: { family: 'Outfit', size: 12, weight: '600' } }
+                                },
+                                tooltip: {
+                                    backgroundColor: '#0F172A',
+                                    titleColor: '#F8FAFC',
+                                    bodyColor: '#CBD5E1',
+                                    borderColor: barBorderColor,
+                                    borderWidth: 1
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    ticks: { color: '#94A3B8', font: { family: 'Outfit', size: 11, weight: '600' } },
+                                    grid: { color: 'rgba(255, 255, 255, 0.06)' }
+                                },
+                                y: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'left',
+                                    min: 0,
+                                    max: 100,
+                                    ticks: { color: '#94A3B8', font: { family: 'Outfit' } },
+                                    grid: { color: 'rgba(255, 255, 255, 0.06)' },
+                                    title: { display: true, text: 'Check Score (%)', color: '#94A3B8' }
+                                },
+                                y1: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'right',
+                                    min: 0,
+                                    suggestedMax: 10,
+                                    grid: { drawOnChartArea: false },
+                                    ticks: { color: '#F59E0B', font: { family: 'Outfit' } },
+                                    title: { display: true, text: 'Issues Count', color: '#F59E0B' }
+                                }
+                            }
+                        }
+                    });
+                }
+                document.body.style.overflow = 'hidden';
+            };
+        }
+
+        const closeModal = () => {
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+        };
+
+        if (btnClose) {
+            btnClose.onclick = closeModal;
+        }
+
+        overlay.onclick = (e) => {
+            if (e.target === overlay) closeModal();
+        };
     }
 
     // ── Accordion Item ────────────────────────────────────────────
