@@ -879,3 +879,261 @@ window.copyText = function(btn, text) {
         btn.textContent = 'Failed';
     });
 };
+
+/* ===================================================================
+   NEXUS BOT — FRONTEND CONTROLLER & RAG CHAT HANDLER
+   =================================================================== */
+
+document.addEventListener('DOMContentLoaded', () => {
+    initNexusBot();
+});
+
+function initNexusBot() {
+    const triggerWrapper = document.getElementById('nexus-trigger-wrapper');
+    const chatWindow = document.getElementById('nexus-chat-window');
+    const minimizeBtn = document.getElementById('nexus-minimize-btn');
+    const closeBtn = document.getElementById('nexus-close-btn');
+    const sendBtn = document.getElementById('nexus-send-btn');
+    const inputEl = document.getElementById('nexus-input');
+
+    if (!triggerWrapper || !chatWindow) return;
+
+    const maximizeBtn = document.getElementById('nexus-maximize-btn');
+
+    // Toggle Chat Window from Trigger Avatar
+    triggerWrapper.addEventListener('click', () => {
+        if (chatWindow.classList.contains('nexus-hidden')) {
+            chatWindow.classList.remove('nexus-hidden');
+            chatWindow.classList.remove('nexus-minimized');
+            chatWindow.setAttribute('aria-hidden', 'false');
+            if (minimizeBtn) minimizeBtn.classList.remove('nexus-hidden');
+            if (maximizeBtn) maximizeBtn.classList.add('nexus-hidden');
+            if (inputEl) inputEl.focus();
+        } else if (chatWindow.classList.contains('nexus-minimized')) {
+            chatWindow.classList.remove('nexus-minimized');
+            if (minimizeBtn) minimizeBtn.classList.remove('nexus-hidden');
+            if (maximizeBtn) maximizeBtn.classList.add('nexus-hidden');
+        } else {
+            chatWindow.classList.add('nexus-hidden');
+            chatWindow.setAttribute('aria-hidden', 'true');
+        }
+    });
+
+    // Minimize Button (ONLY minimizes when currently expanded)
+    if (minimizeBtn) {
+        minimizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            chatWindow.classList.add('nexus-minimized');
+            minimizeBtn.classList.add('nexus-hidden');
+            if (maximizeBtn) maximizeBtn.classList.remove('nexus-hidden');
+        });
+    }
+
+    // Maximize/Expand Button (ONLY expands when currently minimized)
+    if (maximizeBtn) {
+        maximizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            chatWindow.classList.remove('nexus-minimized');
+            maximizeBtn.classList.add('nexus-hidden');
+            if (minimizeBtn) minimizeBtn.classList.remove('nexus-hidden');
+            if (inputEl) inputEl.focus();
+        });
+    }
+
+    // Header Bar Click (Restores window if minimized)
+    const headerEl = chatWindow.querySelector('.nexus-header');
+    if (headerEl) {
+        headerEl.addEventListener('click', (e) => {
+            if (chatWindow.classList.contains('nexus-minimized') && !e.target.closest('.nexus-action-btn')) {
+                chatWindow.classList.remove('nexus-minimized');
+                if (maximizeBtn) maximizeBtn.classList.add('nexus-hidden');
+                if (minimizeBtn) minimizeBtn.classList.remove('nexus-hidden');
+            }
+        });
+    }
+
+
+
+    // Close Button
+    if (closeBtn) {
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            chatWindow.classList.add('nexus-hidden');
+            chatWindow.setAttribute('aria-hidden', 'true');
+        });
+    }
+
+    // Send Button
+    if (sendBtn) {
+        sendBtn.addEventListener('click', () => {
+            handleNexusSend();
+        });
+    }
+
+    // Input Enter Key
+    if (inputEl) {
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleNexusSend();
+            }
+        });
+    }
+}
+
+async function handleNexusSend(overrideText) {
+    const inputEl = document.getElementById('nexus-input');
+    const chatFeed = document.getElementById('nexus-chat-feed');
+    const text = overrideText || (inputEl ? inputEl.value.trim() : '');
+
+    if (!text) return;
+
+    if (inputEl && !overrideText) inputEl.value = '';
+
+    // Hide suggestions title and list on first message
+    const sugTitle = chatFeed.querySelector('.nexus-suggestions-title');
+    const sugContainer = document.getElementById('nexus-suggestions');
+    if (sugTitle) sugTitle.style.display = 'none';
+    if (sugContainer) sugContainer.style.display = 'none';
+
+    // 1. Render User Message
+    appendNexusMessage('user', text);
+
+    // 2. Render Typing Indicator
+    const typingId = appendNexusTypingIndicator();
+    scrollToNexusBottom();
+
+    try {
+        const response = await fetch('/api/nexus/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text })
+        });
+
+        removeNexusElement(typingId);
+
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // 3. Render Bot Response
+        appendNexusMessage('bot', data.answer, data.sources, data.suggestions);
+    } catch (err) {
+        removeNexusElement(typingId);
+        appendNexusMessage('bot', `⚠️ Sorry, I encountered an error connecting to the Nexus RAG engine: ${err.message}`);
+    }
+
+    scrollToNexusBottom();
+}
+
+function appendNexusMessage(role, content, sources = [], suggestions = []) {
+    const chatFeed = document.getElementById('nexus-chat-feed');
+    if (!chatFeed) return;
+
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `nexus-msg nexus-msg-${role}`;
+
+    const avatarDiv = document.createElement('div');
+    avatarDiv.className = 'nexus-msg-avatar';
+    avatarDiv.innerHTML = role === 'bot' ? '🤖' : '👤';
+
+    const bubbleDiv = document.createElement('div');
+    bubbleDiv.className = 'nexus-msg-bubble';
+
+    // Parse Markdown to HTML
+    bubbleDiv.innerHTML = parseNexusMarkdown(content);
+
+    msgDiv.appendChild(avatarDiv);
+    msgDiv.appendChild(bubbleDiv);
+    chatFeed.appendChild(msgDiv);
+
+    // Add Dynamic Suggestions if provided by RAG
+    if (suggestions && suggestions.length > 0 && role === 'bot') {
+        const newSugDiv = document.createElement('div');
+        newSugDiv.className = 'nexus-suggestions';
+        newSugDiv.style.marginTop = '6px';
+        suggestions.forEach(q => {
+            const btn = document.createElement('button');
+            btn.className = 'nexus-chip';
+            btn.textContent = q;
+            btn.onclick = () => nexusQuickAsk(q);
+            newSugDiv.appendChild(btn);
+        });
+        chatFeed.appendChild(newSugDiv);
+    }
+
+    scrollToNexusBottom();
+}
+
+function appendNexusTypingIndicator() {
+    const chatFeed = document.getElementById('nexus-chat-feed');
+    const id = 'nexus-typing-' + Date.now();
+
+    const msgDiv = document.createElement('div');
+    msgDiv.id = id;
+    msgDiv.className = 'nexus-msg nexus-msg-bot';
+
+    msgDiv.innerHTML = `
+        <div class="nexus-msg-avatar">🤖</div>
+        <div class="nexus-msg-bubble nexus-typing-bubble">
+            <div class="nexus-loading-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    `;
+
+    chatFeed.appendChild(msgDiv);
+    return id;
+}
+
+
+function removeNexusElement(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+}
+
+function scrollToNexusBottom() {
+    const chatFeed = document.getElementById('nexus-chat-feed');
+    if (chatFeed) {
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+}
+
+// Global helper for suggestion chips
+window.nexusQuickAsk = function(questionText) {
+    const chatWindow = document.getElementById('nexus-chat-window');
+    if (chatWindow && chatWindow.classList.contains('nexus-hidden')) {
+        chatWindow.classList.remove('nexus-hidden');
+    }
+    handleNexusSend(questionText);
+};
+
+// Markdown Helper
+function parseNexusMarkdown(text) {
+    if (!text) return '';
+    let str = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    // Normalize bullets stuck together like "- **Key**: val - **Inputs**:"
+    str = str.replace(/\s*-\s*\*\*/g, '\n- **');
+    str = str.replace(/\s*•\s*\*\*/g, '\n• **');
+
+    let parsed = str
+        .replace(/### (.*?)\n?/g, '<div style="font-size:0.98rem; font-weight:700; margin: 10px 0 6px; color: var(--accent); border-bottom: 1px solid var(--border-color); padding-bottom: 3px;">$1</div>')
+        .replace(/## (.*?)\n?/g, '<div style="font-size:1.05rem; font-weight:700; margin: 12px 0 6px; color: var(--accent);">$1</div>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code style="background:var(--bg-tertiary); padding:2px 6px; border-radius:4px; font-size:0.82rem; font-family:monospace;">$1</code>')
+        .replace(/\n\s*[-•]\s*/g, '<br>• ')
+        .replace(/\n\n/g, '<br><br>');
+
+    return parsed;
+}
+
+

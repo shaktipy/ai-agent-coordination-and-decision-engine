@@ -260,6 +260,78 @@
 
 
 
+    <!-- Nexus Bot Floating Widget & Phone Window -->
+    <div id="nexus-widget-container" class="nexus-widget-container">
+        <!-- Floating Trigger Button & Pulsing Tooltip -->
+        <div id="nexus-trigger-wrapper" class="nexus-trigger-wrapper">
+            <div class="nexus-tooltip-badge">
+                <span>Ask anything</span>
+                <span class="nexus-sparkle">✨</span>
+            </div>
+            <button id="nexus-trigger-btn" class="nexus-trigger-btn" title="Open Nexus Assistant" aria-label="Open Nexus Bot Assistant">
+                <div class="nexus-avatar-glow"></div>
+                <div class="nexus-avatar-icon">🤖</div>
+                <span class="nexus-status-indicator"></span>
+            </button>
+        </div>
+
+        <!-- Phone-Sized Slide-Out Chat Drawer -->
+        <div id="nexus-chat-window" class="nexus-chat-window nexus-hidden" aria-hidden="true">
+            <!-- Header -->
+            <div class="nexus-header">
+                <div class="nexus-bot-info">
+                    <div class="nexus-header-avatar">🤖</div>
+                    <div class="nexus-bot-details">
+                        <div class="nexus-bot-name">
+                            Nexus Bot <span class="nexus-rag-badge">RAG AI</span>
+                        </div>
+                        <div class="nexus-bot-status">
+                            <span class="nexus-dot-green"></span> Online | Documentation Assistant
+                        </div>
+                    </div>
+                </div>
+                <div class="nexus-header-actions">
+                    <button id="nexus-minimize-btn" class="nexus-action-btn" title="Minimize">—</button>
+                    <button id="nexus-maximize-btn" class="nexus-action-btn nexus-hidden" title="Expand">□</button>
+                    <button id="nexus-close-btn" class="nexus-action-btn" title="Close">✕</button>
+                </div>
+            </div>
+
+            <!-- Chat Body / Messages -->
+            <div id="nexus-chat-feed" class="nexus-chat-feed">
+                <div class="nexus-msg nexus-msg-bot">
+                    <div class="nexus-msg-avatar">🤖</div>
+                    <div class="nexus-msg-bubble">
+                        <p><strong>Hi! I'm Nexus Bot 🤖✨</strong></p>
+                        <p>I can provide you with detailed information about all the <strong>Tools</strong> and <strong>Reviewer Agents</strong> on this platform. Feel free to ask me about any tool's features, parameters, inputs, or risk scores!</p>
+                    </div>
+                </div>
+
+                <!-- Suggestions list -->
+                <div class="nexus-suggestions-title">💡 Quick Questions:</div>
+                <div id="nexus-suggestions" class="nexus-suggestions">
+                    <button class="nexus-chip" onclick="nexusQuickAsk('What tools are in the Security module?')">🔒 Security Tools</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('How does Bandit Security Scanner work?')">🛡️ Bandit Scanner</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('What is Radon Cyclomatic Complexity?')">⚡ Radon Complexity</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('Explain the Multi-Agent Aggregator Engine')">⚙️ Decision Engine</button>
+                </div>
+            </div>
+
+            <!-- Footer / Input Box -->
+            <div class="nexus-footer">
+                <div class="nexus-input-wrapper">
+                    <textarea id="nexus-input" class="nexus-input" placeholder="Ask about tools, parameters, scores..." rows="1"></textarea>
+                    <button id="nexus-send-btn" class="nexus-send-btn" title="Send Message">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="nexus-footer-brand">Powered by RAG Knowledge Engine & Gemini AI</div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
@@ -267,4 +339,5 @@
     <script src="app.js?v=5.0"></script>
 </body>
 </html>
+
 

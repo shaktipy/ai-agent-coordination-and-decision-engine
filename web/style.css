@@ -1325,4 +1325,498 @@ header {
     transition: var(--transition);
 }
 
+/* ===================================================================
+   NEXUS BOT — FLOATING WIDGET & PHONE SCREEN CHAT DRAWER
+   =================================================================== */
+
+.nexus-widget-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    font-family: 'Outfit', sans-serif;
+}
+
+/* Floating Trigger Wrapper */
+.nexus-trigger-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    cursor: pointer;
+}
+
+/* Tooltip "Ask anything ✨" Badge */
+.nexus-tooltip-badge {
+    background: linear-gradient(135deg, #FF7B00 0%, #FF9500 100%);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 8px 16px;
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(255, 123, 0, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    animation: nexusFloatBounce 3s ease-in-out infinite;
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.nexus-sparkle {
+    animation: nexusSpin 4s linear infinite;
+    display: inline-block;
+}
+
+/* Floating Trigger Avatar Button */
+.nexus-trigger-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1A1E26 0%, #2A303C 100%);
+    border: 2px solid var(--accent);
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3), 0 0 20px rgba(255, 123, 0, 0.3);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+}
+
+.nexus-trigger-btn:hover {
+    transform: scale(1.08) rotate(3deg);
+    box-shadow: 0 10px 30px rgba(255, 123, 0, 0.6);
+}
+
+.nexus-avatar-glow {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 123, 0, 0.5) 0%, transparent 70%);
+    animation: nexusPulseGlow 2s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.nexus-avatar-icon {
+    font-size: 1.8rem;
+    z-index: 2;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+}
+
+.nexus-status-indicator {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    background: #10B981;
+    border: 2px solid #1A1E26;
+    border-radius: 50%;
+    z-index: 3;
+    box-shadow: 0 0 8px #10B981;
+}
+
+/* Phone-Sized Slide-Out Chat Drawer Window */
+.nexus-chat-window {
+    width: 380px;
+    height: 620px;
+    max-height: calc(100vh - 100px);
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35), 0 0 40px rgba(255, 123, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: absolute;
+    bottom: 75px;
+    right: 0;
+    transform-origin: bottom right;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 1;
+    transform: scale(1) translateY(0);
+}
+
+.nexus-chat-window.nexus-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.85) translateY(40px);
+}
+
+.nexus-chat-window.nexus-minimized {
+    height: 68px !important;
+    overflow: hidden;
+}
+
+.nexus-chat-window.nexus-minimized .nexus-chat-feed,
+.nexus-chat-window.nexus-minimized .nexus-footer {
+    display: none !important;
+}
+
+/* Header */
+.nexus-header {
+    background: linear-gradient(135deg, #1A1E26 0%, #2D3442 100%);
+    color: #FFFFFF;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.nexus-bot-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nexus-header-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 123, 0, 0.2);
+    border: 1px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+
+.nexus-bot-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.nexus-bot-name {
+    font-weight: 700;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #FFFFFF;
+}
+
+.nexus-rag-badge {
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.nexus-bot-status {
+    font-size: 0.75rem;
+    color: #9AA5B5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nexus-dot-green {
+    width: 8px;
+    height: 8px;
+    background: #10B981;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 6px #10B981;
+}
+
+.nexus-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nexus-action-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: #9AA5B5;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    transition: var(--transition);
+}
+
+.nexus-action-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    color: #FFFFFF;
+}
+
+/* Chat Feed Body */
+.nexus-chat-feed {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--bg-secondary);
+}
+
+.nexus-chat-feed::-webkit-scrollbar {
+    width: 5px;
+}
+.nexus-chat-feed::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.15);
+    border-radius: 4px;
+}
+
+/* Message Bubbles */
+.nexus-msg {
+    display: flex;
+    gap: 10px;
+    max-width: 88%;
+    animation: nexusFadeIn 0.25s ease both;
+}
+
+.nexus-msg-bot {
+    align-self: flex-start;
+}
+
+.nexus-msg-user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.nexus-msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.nexus-msg-bubble {
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.nexus-msg-bot .nexus-msg-bubble {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-top-left-radius: 4px;
+}
+
+.nexus-msg-user .nexus-msg-bubble {
+    background: linear-gradient(135deg, #FF7B00 0%, #E06A00 100%);
+    color: #FFFFFF;
+    border-top-right-radius: 4px;
+}
+
+.nexus-msg-bubble p {
+    margin-bottom: 8px;
+}
+.nexus-msg-bubble p:last-child {
+    margin-bottom: 0;
+}
+
+.nexus-msg-sources {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.nexus-source-tag {
+    display: inline-block;
+    background: var(--accent-glow);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 4px;
+    font-weight: 600;
+}
+
+/* Quick Suggestion Chips */
+.nexus-suggestions-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.nexus-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nexus-chip {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.nexus-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+/* Footer / Input Container */
+.nexus-footer {
+    padding: 12px 16px;
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border-color);
+}
+
+.nexus-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    padding: 6px 14px;
+    transition: var(--transition);
+}
+
+.nexus-input-wrapper:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.nexus-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.88rem;
+    outline: none;
+    resize: none;
+    max-height: 80px;
+}
+
+.nexus-send-btn {
+    background: var(--accent);
+    color: #FFFFFF;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    flex-shrink: 0;
+}
+
+.nexus-send-btn:hover {
+    background: var(--accent-hover);
+    transform: scale(1.05);
+}
+
+.nexus-footer-brand {
+    font-size: 0.68rem;
+    text-align: center;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+/* Keyframe Animations */
+@keyframes nexusPulseGlow {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.25); opacity: 0.85; }
+}
+
+@keyframes nexusFloatBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes nexusSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes nexusFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 3 Bouncing Orange Dots Loading Animation */
+.nexus-typing-bubble {
+    padding: 12px 18px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nexus-loading-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nexus-loading-dots span {
+    width: 8px;
+    height: 8px;
+    background-color: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: nexusDotBounce 1.4s infinite ease-in-out both;
+    box-shadow: 0 0 6px var(--accent-glow);
+}
+
+.nexus-loading-dots span:nth-child(1) {
+    animation-delay: -0.32s;
+}
+
+.nexus-loading-dots span:nth-child(2) {
+    animation-delay: -0.16s;
+}
+
+@keyframes nexusDotBounce {
+    0%, 80%, 100% {
+        transform: scale(0.4);
+        opacity: 0.4;
+    }
+    40% {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+}
+
+/* Responsive adjustment for small phone screens */
+@media (max-width: 480px) {
+    .nexus-chat-window {
+        width: calc(100vw - 32px);
+        right: -8px;
+        height: 520px;
+    }
+}
+
+
+
 
