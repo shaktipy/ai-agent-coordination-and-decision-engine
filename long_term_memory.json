@@ -1,14 +1,14 @@
 {
     "user_preferences": {},
-    "past_reviews_count": 112,
+    "past_reviews_count": 117,
     "recurring_issues": [
         {
             "id": "hardcoded_api_key",
             "title": "Hardcoded API Key",
             "agent": "Security Review Agent",
             "severity": "CRITICAL",
-            "occurrences": 67,
-            "last_seen": "2026-08-16 23:10:13"
+            "occurrences": 68,
+            "last_seen": "2026-08-17 19:15:24"
         },
         {
             "id": "use_of_eval___function",
@@ -37,10 +37,10 @@
         {
             "id": "missing_type_annotations",
             "title": "Missing Type Annotations",
-            "agent": "Security Review Agent",
+            "agent": "Code Quality & Best Practices Agent",
             "severity": "MEDIUM",
-            "occurrences": 12,
-            "last_seen": "2026-08-10 16:10:41"
+            "occurrences": 13,
+            "last_seen": "2026-08-17 19:14:15"
         },
         {
             "id": "unused_variables",
@@ -89,6 +89,14 @@
             "severity": "MEDIUM",
             "occurrences": 2,
             "last_seen": "2026-08-16 21:53:45"
+        },
+        {
+            "id": "inefficient_o_n___nested_loops",
+            "title": "Inefficient O(n²) nested loops",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 2,
+            "last_seen": "2026-08-17 19:18:44"
         },
         {
             "id": "undefined_variable",
@@ -145,6 +153,54 @@
             "severity": "MEDIUM",
             "occurrences": 1,
             "last_seen": "2026-08-16 21:59:05"
+        },
+        {
+            "id": "missing_docstring_for_function_hello",
+            "title": "Missing docstring for function hello",
+            "agent": "Documentation & Test Coverage Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-17 19:14:15"
+        },
+        {
+            "id": "missing_unit_test_for_function_hello",
+            "title": "Missing unit test for function hello",
+            "agent": "Documentation & Test Coverage Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-17 19:14:15"
+        },
+        {
+            "id": "missing_function_documentation_for_hello",
+            "title": "Missing function documentation for hello",
+            "agent": "Performance & Complexity Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-17 19:14:15"
+        },
+        {
+            "id": "missing_type_annotations_for_function_hello",
+            "title": "Missing type annotations for function hello",
+            "agent": "Performance & Complexity Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-17 19:14:15"
+        },
+        {
+            "id": "missing_function_docstring",
+            "title": "Missing function docstring",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "MEDIUM",
+            "occurrences": 1,
+            "last_seen": "2026-08-17 19:14:15"
+        },
+        {
+            "id": "use_of_eval___with_untrusted_input",
+            "title": "Use of eval() with untrusted input",
+            "agent": "Security Review Agent",
+            "severity": "CRITICAL",
+            "occurrences": 1,
+            "last_seen": "2026-08-17 19:15:24"
         }
     ],
     "learnings": [

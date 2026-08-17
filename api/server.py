@@ -5,7 +5,7 @@ api/server.py — FastAPI Backend Server with Memory and LangGraph integrations
 import os
 import tempfile
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -198,6 +198,35 @@ async def get_metrics():
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Metrics error: {e}")
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+async def prometheus_metrics():
+    """Prometheus exposition metrics endpoint."""
+    try:
+        data = memory_manager.get_full_long_term()
+        total_reviews = data.get("past_reviews_count", 0)
+        recurring_issues = len(data.get("recurring_issues", []))
+        learnings = len(data.get("learnings", []))
+        
+        lines = [
+            "# HELP nexus_total_reviews Total number of code reviews run",
+            "# TYPE nexus_total_reviews counter",
+            f"nexus_total_reviews {total_reviews}",
+            "# HELP nexus_recurring_issues_count Number of recurring issues identified",
+            "# TYPE nexus_recurring_issues_count gauge",
+            f"nexus_recurring_issues_count {recurring_issues}",
+            "# HELP nexus_learned_rules_count Number of learned rules in memory",
+            "# TYPE nexus_learned_rules_count gauge",
+            f"nexus_learned_rules_count {learnings}",
+            "# HELP nexus_active_agents Number of active agents",
+            "# TYPE nexus_active_agents gauge",
+            "nexus_active_agents 4"
+        ]
+        return "\n".join(lines) + "\n"
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Metrics generation failed: {e}")
+
 
 
 @app.get("/api/agents")

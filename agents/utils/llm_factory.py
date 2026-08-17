@@ -12,12 +12,12 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 def build_llm(
     provider: str = "groq",
-    model: str = "llama-3.1-8b-instant",
+    model: str = "openai/gpt-oss-120b",
     temperature: float = 0.0,
 ):
     # Override old model string if it's passed from agents
-    if model == "llama-3.3-70b-versatile":
-        model = "llama-3.1-8b-instant"
+    if model in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
+        model = "openai/gpt-oss-120b"
 
     if provider == "groq":
         from langchain_groq import ChatGroq

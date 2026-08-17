@@ -11,3 +11,10 @@ __pycache__/
 assets/
 tests/
 ai coordination system milestone4.docx
+*.pdf
+data/
+scripts/
+benchmark.py
+
+
+
