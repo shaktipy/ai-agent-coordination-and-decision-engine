@@ -12,9 +12,13 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
 def build_llm(
     provider: str = "groq",
-    model: str = "llama-3.3-70b-versatile",
+    model: str = "llama-3.1-8b-instant",
     temperature: float = 0.0,
 ):
+    # Override old model string if it's passed from agents
+    if model == "llama-3.3-70b-versatile":
+        model = "llama-3.1-8b-instant"
+
     if provider == "groq":
         from langchain_groq import ChatGroq
         return ChatGroq(
