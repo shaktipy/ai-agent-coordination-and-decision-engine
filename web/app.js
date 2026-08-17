@@ -193,8 +193,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Results / History tabs
     const tabResults    = document.getElementById('tab-results');
     const tabHistory    = document.getElementById('tab-history');
+    const tabGrafana    = document.getElementById('tab-grafana');
     const resultsPaneEl = document.getElementById('results-pane');
     const historyPane   = document.getElementById('history-pane');
+    const grafanaPane   = document.getElementById('grafana-pane');
 
     // ── Input Mode Toggle ────────────────────────────────────────
     btnPaste.addEventListener('click', () => {
@@ -255,17 +257,32 @@ document.addEventListener('DOMContentLoaded', () => {
     tabResults.addEventListener('click', () => {
         tabResults.classList.add('active');
         tabHistory.classList.remove('active');
+        tabGrafana.classList.remove('active');
         resultsPaneEl.style.display = 'flex';
         historyPane.classList.remove('active');
+        grafanaPane.style.display = 'none';
     });
 
     tabHistory.addEventListener('click', async () => {
         tabHistory.classList.add('active');
         tabResults.classList.remove('active');
+        tabGrafana.classList.remove('active');
         resultsPaneEl.style.display = 'none';
         historyPane.classList.add('active');
+        grafanaPane.style.display = 'none';
         await loadHistory();
     });
+
+    if (tabGrafana) {
+        tabGrafana.addEventListener('click', () => {
+            tabGrafana.classList.add('active');
+            tabResults.classList.remove('active');
+            tabHistory.classList.remove('active');
+            resultsPaneEl.style.display = 'none';
+            historyPane.classList.remove('active');
+            grafanaPane.style.display = 'flex';
+        });
+    }
 
     // ── Keyboard Shortcut: Ctrl+Enter ────────────────────────────
     document.addEventListener('keydown', e => {
