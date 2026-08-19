@@ -16,6 +16,8 @@ from agents.orchestrator import MasterOrchestrator
 from agents.aggregator import Aggregator
 from agents.report_renderer import render_report_to_pdf
 from agents.utils.memory_manager import MemoryManager
+from api.github_mcp import get_github_file
+from agents.remediation import RemediationAgent
 
 app = FastAPI(title="Development of Enterprise Workflow Platform with Decision Automation System")
 
@@ -31,6 +33,7 @@ _LAST_REPORT: Optional[FinalReviewReport] = None
 orchestrator = MasterOrchestrator()
 aggregator = Aggregator()
 memory_manager = MemoryManager()
+remediation_agent = RemediationAgent()
 
 
 class ReviewRequest(BaseModel):
@@ -113,6 +116,48 @@ async def review_upload(
         memory_manager.add_to_short_term(session_id, "assistant", final_report.executive_summary)
 
         return final_report
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class GithubReviewRequest(BaseModel):
+    repo_url: str
+    file_path: str
+    query: Optional[str] = ""
+    session_id: Optional[str] = "default_session"
+
+@app.post("/api/github-review", response_model=FinalReviewReport)
+async def github_review(req: GithubReviewRequest):
+    global _LAST_REPORT
+    try:
+        # Fetch file via simulated GitHub MCP
+        code_str = get_github_file(req.repo_url, req.file_path)
+        
+        # We enforce single-file review by just passing it as the code and filename
+        reports = orchestrator.run_review(
+            code=code_str,
+            filename=req.file_path,
+            query=req.query,
+            short_term_context="",
+            long_term_context=""
+        )
+        final_report = aggregator.aggregate(reports)
+        _LAST_REPORT = final_report
+        
+        return final_report
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class GithubRemediateRequest(BaseModel):
+    code: str
+    findings: list
+    categories: list[str]
+
+@app.post("/api/github-remediate")
+async def github_remediate(req: GithubRemediateRequest):
+    try:
+        fixed_code = remediation_agent.remediate(req.code, req.findings, req.categories)
+        return {"fixed_code": fixed_code}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
