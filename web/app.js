@@ -695,9 +695,63 @@ document.addEventListener('DOMContentLoaded', () => {
                     const barBgColor = isGreen ? 'rgba(16, 185, 129, 0.7)' : 'rgba(239, 68, 68, 0.7)';
                     const barBorderColor = isGreen ? '#10B981' : '#EF4444';
 
-                    window.modalChartInstance = new window.Chart(ctx, {
-                        type: 'bar',
-                        data: {
+
+                    window.currentChartData = {
+                        labels: labels,
+                        scoresData: scoresData,
+                        findingsData: findingsData,
+                        barBgColor: barBgColor,
+                        barBorderColor: barBorderColor
+                    };
+                    
+                    window.renderModalChart = function(type) {
+                        const canvas = document.getElementById('modal-chart-canvas');
+                        if (!canvas) return;
+                        const ctx = canvas.getContext('2d');
+                        if (window.modalChartInstance) {
+                            window.modalChartInstance.destroy();
+                        }
+                        
+                        const d = window.currentChartData;
+                        
+                        if (type === 'radar') {
+                            window.modalChartInstance = new window.Chart(ctx, {
+                                type: 'radar',
+                                data: {
+                                    labels: d.labels,
+                                    datasets: [
+                                        {
+                                            label: 'Score (%)',
+                                            data: d.scoresData,
+                                            backgroundColor: 'rgba(16, 185, 129, 0.4)',
+                                            borderColor: '#10B981',
+                                            pointBackgroundColor: '#10B981',
+                                            pointBorderColor: '#fff',
+                                            pointHoverBackgroundColor: '#fff',
+                                            pointHoverBorderColor: '#10B981'
+                                        }
+                                    ]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    scales: {
+                                        r: {
+                                            angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                                            pointLabels: { color: '#94A3B8', font: { family: 'Outfit', size: 12 } },
+                                            ticks: { display: false, min: 0, max: 100 }
+                                        }
+                                    },
+                                    plugins: {
+                                        legend: { labels: { color: '#94A3B8' } }
+                                    }
+                                }
+                            });
+                        } else {
+                            window.modalChartInstance = new window.Chart(ctx, {
+                                type: 'bar',
+                                data: {
                             labels: labels,
                             datasets: [
                                 {
@@ -762,7 +816,39 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                             }
                         }
-                    });
+                            });
+                        }
+                    };
+                    window.renderModalChart('bar');
+                    
+                    const btnBar = document.getElementById('btn-show-bar');
+                    const btnRadar = document.getElementById('btn-show-radar');
+                    const toggleContainer = document.getElementById('graph-toggle-container');
+                    
+                    if (toggleContainer) {
+                        if (labels.length > 1) {
+                            toggleContainer.style.display = 'flex';
+                        } else {
+                            toggleContainer.style.display = 'none';
+                        }
+                    }
+                    
+                    if (btnBar && btnRadar) {
+                        btnBar.onclick = () => {
+                            btnBar.style.background = 'var(--primary-color)';
+                            btnBar.style.color = 'white';
+                            btnRadar.style.background = 'transparent';
+                            btnRadar.style.color = 'inherit';
+                            window.renderModalChart('bar');
+                        };
+                        btnRadar.onclick = () => {
+                            btnRadar.style.background = 'var(--primary-color)';
+                            btnRadar.style.color = 'white';
+                            btnBar.style.background = 'transparent';
+                            btnBar.style.color = 'inherit';
+                            window.renderModalChart('radar');
+                        };
+                    }
                 }
                 document.body.style.overflow = 'hidden';
             };
@@ -1689,7 +1775,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
             
             diffViewer.style.display = 'block';
-            diffOutput.textContent = data.fixed_code;
+            renderSplitDiff(code, data.fixed_code);
             
         } catch (err) {
             if (errorDiv) {
@@ -1701,4 +1787,153 @@ document.addEventListener('DOMContentLoaded', () => {
             btnApplyFixes.disabled = false;
         }
     });
+
+    // ── Split-Screen Diff Engine ─────────────────────────────────
+    function renderSplitDiff(originalCode, fixedCode) {
+        window.currentOriginalCode = originalCode;
+        window.currentFixedCode = fixedCode;
+        
+        const btnCopyOrig = document.getElementById('btn-copy-original');
+        const btnCopyFixed = document.getElementById('btn-copy-fixed');
+        
+        if (btnCopyOrig) {
+            btnCopyOrig.onclick = () => {
+                navigator.clipboard.writeText(window.currentOriginalCode);
+                const originalText = btnCopyOrig.innerHTML;
+                btnCopyOrig.innerHTML = '✅ Copied!';
+                setTimeout(() => btnCopyOrig.innerHTML = originalText, 2000);
+            };
+        }
+        if (btnCopyFixed) {
+            btnCopyFixed.onclick = () => {
+                navigator.clipboard.writeText(window.currentFixedCode);
+                const originalText = btnCopyFixed.innerHTML;
+                btnCopyFixed.innerHTML = '✅ Copied!';
+                setTimeout(() => btnCopyFixed.innerHTML = originalText, 2000);
+            };
+        }
+
+        const leftContent = document.getElementById('diff-left-content');
+        const rightContent = document.getElementById('diff-right-content');
+        if (!leftContent || !rightContent) return;
+
+        const oldLines = originalCode.split('\n');
+        const newLines = fixedCode.split('\n');
+
+        // LCS-based diff
+        const diff = computeDiff(oldLines, newLines);
+
+        let leftHTML = '';
+        let rightHTML = '';
+        let leftLineNum = 0;
+        let rightLineNum = 0;
+
+        diff.forEach(entry => {
+            const escaped = escDiff(entry.line);
+            if (entry.type === 'equal') {
+                leftLineNum++;
+                rightLineNum++;
+                leftHTML += diffLine(leftLineNum, escaped, 'unchanged');
+                rightHTML += diffLine(rightLineNum, escaped, 'unchanged');
+            } else if (entry.type === 'remove') {
+                leftLineNum++;
+                leftHTML += diffLine(leftLineNum, escaped, 'removed');
+                rightHTML += diffLine('', '', 'empty');
+            } else if (entry.type === 'add') {
+                rightLineNum++;
+                leftHTML += diffLine('', '', 'empty');
+                rightHTML += diffLine(rightLineNum, escaped, 'added');
+            }
+        });
+
+        leftContent.innerHTML = leftHTML;
+        rightContent.innerHTML = rightHTML;
+
+        // Sync scroll
+        const leftPanel = document.getElementById('diff-left');
+        const rightPanel = document.getElementById('diff-right');
+        let syncing = false;
+        leftPanel.addEventListener('scroll', () => {
+            if (syncing) return;
+            syncing = true;
+            rightPanel.scrollTop = leftPanel.scrollTop;
+            syncing = false;
+        });
+        rightPanel.addEventListener('scroll', () => {
+            if (syncing) return;
+            syncing = true;
+            leftPanel.scrollTop = rightPanel.scrollTop;
+            syncing = false;
+        });
+    }
+
+    function diffLine(num, text, type) {
+        const bgMap = {
+            unchanged: 'transparent',
+            removed: 'rgba(248, 113, 113, 0.12)',
+            added: 'rgba(74, 222, 128, 0.12)',
+            empty: 'rgba(100, 116, 139, 0.06)'
+        };
+        const colorMap = {
+            unchanged: '#d4d4d4',
+            removed: '#fca5a5',
+            added: '#86efac',
+            empty: 'transparent'
+        };
+        const numColor = {
+            unchanged: '#64748b',
+            removed: '#f87171',
+            added: '#4ade80',
+            empty: 'transparent'
+        };
+        const prefix = type === 'removed' ? '-' : type === 'added' ? '+' : ' ';
+        const prefixColor = type === 'removed' ? '#f87171' : type === 'added' ? '#4ade80' : '#475569';
+
+        return '<div style="display:flex;background:' + bgMap[type] + ';border-bottom:1px solid rgba(51,51,51,0.4);min-height:22px;">'
+            + '<span style="display:inline-block;width:40px;text-align:right;padding:1px 6px;color:' + numColor[type] + ';font-size:0.7rem;user-select:none;flex-shrink:0;border-right:1px solid #333;">' + (num || '') + '</span>'
+            + '<span style="display:inline-block;width:14px;text-align:center;color:' + prefixColor + ';flex-shrink:0;font-weight:700;">' + (type !== 'empty' ? prefix : '') + '</span>'
+            + '<span style="flex:1;padding:1px 4px;color:' + colorMap[type] + ';white-space:pre;">' + (text || '') + '</span>'
+            + '</div>';
+    }
+
+    function escDiff(str) {
+        if (!str) return '';
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function computeDiff(oldLines, newLines) {
+        // Myers-like LCS diff
+        const m = oldLines.length;
+        const n = newLines.length;
+
+        // Build LCS table
+        const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+        for (let i = 1; i <= m; i++) {
+            for (let j = 1; j <= n; j++) {
+                if (oldLines[i - 1] === newLines[j - 1]) {
+                    dp[i][j] = dp[i - 1][j - 1] + 1;
+                } else {
+                    dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+                }
+            }
+        }
+
+        // Backtrack to build diff
+        const result = [];
+        let i = m, j = n;
+        while (i > 0 || j > 0) {
+            if (i > 0 && j > 0 && oldLines[i - 1] === newLines[j - 1]) {
+                result.unshift({ type: 'equal', line: oldLines[i - 1] });
+                i--; j--;
+            } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+                result.unshift({ type: 'add', line: newLines[j - 1] });
+                j--;
+            } else {
+                result.unshift({ type: 'remove', line: oldLines[i - 1] });
+                i--;
+            }
+        }
+        return result;
+    }
+
 });
