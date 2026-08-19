@@ -2208,7 +2208,13 @@ body:not(.dark-mode) .graph-modal-card {
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--border-color);
-    padding-bottom: 16px;
+    padding: 24px;
+    margin: -24px -24px 20px -24px;
+    background: var(--bg-card);
+    position: sticky;
+    top: -24px;
+    z-index: 50;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .modal-title-group {

@@ -14,7 +14,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 - **🌙 Dark / Light Theme Toggle**: Full space-themed dark mode with star-field background, floating planet, and proper CSS variable isolation.
 - **🌐 Multi-Language Code Analysis**: Deep syntax/AST support for Python, plus regex-powered heuristic analysis for JavaScript, TypeScript, Java, C++, Go, Rust, C#, PHP, and Ruby.
 - **🔍 Live Auto-Detect (Paste Mode)**: Automatically identifies the language of pasted code and adjusts CodeMirror syntax highlighting dynamically.
-- **📊 Dynamic Analysis Graph**: Interactive Chart.js visualization mapping agent review scores and issue severity, with an expandable full-screen modal.
+- **📊 Dynamic Analysis Graph**: Interactive Chart.js visualization mapping agent review scores and issue severity, with an expandable full-screen modal. Includes a toggleable **Radar Chart** for Full Code Analysis to visualize multi-dimensional agent performance.
 - **🤖 Nexus Bot (RAG Assistant)**: AI Assistant with pulsing trigger button, TF-IDF / Gemini-powered documentation RAG, and full dark-mode support.
 - **📋 Structured Report Accordion**: Agent-by-agent findings table with severity tags, line references, and fix suggestions.
 - **📜 Review History & Memory**: Persistent session memory via Supabase (cloud) or local API fallback.
@@ -129,7 +129,11 @@ After any review (paste, upload, or GitHub), a **Code Remediation** panel appear
 1. Select categories to fix: **Security**, **Quality**, **Performance**, **Docs**
 2. Click **Generate Fixes**
 3. The AI applies targeted fixes for only those categories
-4. The patched code appears in the **diff viewer** below
+4. The patched code appears in the **Split-Screen Diff Viewer** below
+   - **Green** highlighted lines indicate newly added code.
+   - **Red** highlighted lines indicate removed code.
+   - Both panels scroll synchronously.
+   - One-click **📋 Copy** buttons are available to easily extract the original or fixed code.
 
 > 💡 If no findings exist for a selected category, an inline error message is shown on screen.
 
