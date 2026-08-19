@@ -305,34 +305,31 @@
                             
                             <div id="remediation-error" style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 10px; font-size: 0.85rem;"></div>
                             
-                            <!-- Diff Viewer -->
+                            <!-- Split-Screen Diff Viewer -->
                             <div id="diff-viewer" style="display: none; margin-top: 15px;">
-                                <h4 style="margin-bottom: 8px; color: var(--text-primary);">Proposed Fixes (Diff)</h4>
-                                <div id="diff-output" style="background: #1e1e1e; color: #d4d4d4; border: 1px solid #333; border-radius: 6px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; white-space: pre-wrap; overflow-x: auto; max-height: 400px;"></div>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <h4 style="color: var(--text-primary); margin: 0;">Proposed Fixes (Split Diff)</h4>
+                                    <div style="display: flex; gap: 12px; font-size: 0.75rem;">
+                                        <span style="color: #f87171;">■ Removed</span>
+                                        <span style="color: #4ade80;">■ Added</span>
+                                        <span style="color: #94a3b8;">■ Unchanged</span>
+                                    </div>
+                                </div>
+                                <div id="diff-output" style="display: flex; border: 1px solid #333; border-radius: 6px; overflow: hidden; max-height: 500px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6;">
+                                    <!-- Left: Original -->
+                                    <div id="diff-left" style="flex: 1; overflow-y: auto; background: #1a1a2e; border-right: 1px solid #333;">
+                                        <div style="padding: 6px 10px; background: rgba(248, 113, 113, 0.15); color: #f87171; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;">Original Code <button id="btn-copy-original" title="Copy Original Code" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(248,113,113,0.3); color: #f87171; font-size: 0.65rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;">📋 Copy</button></div>
+                                        <div id="diff-left-content" style="padding: 0;"></div>
+                                    </div>
+                                    <!-- Right: Fixed -->
+                                    <div id="diff-right" style="flex: 1; overflow-y: auto; background: #1a1a2e;">
+                                        <div style="padding: 6px 10px; background: rgba(74, 222, 128, 0.15); color: #4ade80; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;">Fixed Code <button id="btn-copy-fixed" title="Copy Fixed Code" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; font-size: 0.65rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;">📋 Copy</button></div>
+                                        <div id="diff-right-content" style="padding: 0;"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Remediation Section -->
-                        <div class="remediation-section" id="remediation-section" style="display: none; margin-top: 20px; padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card);">
-                            <h3>🛠️ Code Remediation</h3>
-                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">Select categories to automatically apply fixes based on findings.</p>
-                            <div class="remediation-controls" style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px; flex-wrap: wrap;">
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-security" value="security"> Security</label>
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-quality" value="quality"> Quality</label>
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-performance" value="performance"> Performance</label>
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-docs" value="docs_tests"> Docs</label>
-                                <button id="btn-apply-fixes" class="btn-primary" style="padding: 6px 16px; font-size: 0.85rem; margin-left: auto;">Generate Fixes</button>
-                            </div>
-                            <div id="remediation-loader" class="loader" style="display: none; border-color: var(--primary-color) transparent transparent transparent; margin: 0 auto;"></div>
-                            
-                            <div id="remediation-error" style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 10px; font-size: 0.85rem;"></div>
-                            
-                            <!-- Diff Viewer -->
-                            <div id="diff-viewer" style="display: none; margin-top: 15px;">
-                                <h4 style="margin-bottom: 8px; color: var(--text-primary);">Proposed Fixes (Diff)</h4>
-                                <div id="diff-output" style="background: #1e1e1e; color: #d4d4d4; border: 1px solid #333; border-radius: 6px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; white-space: pre-wrap; overflow-x: auto; max-height: 400px;"></div>
-                            </div>
-                        </div>
 
                         <!-- Score + Executive Summary (BELOW findings) -->
                         <div class="report-header">
@@ -508,7 +505,13 @@
 
                 <div class="modal-graph-grid">
                     <div class="modal-graph-box" style="grid-column: span 2;">
-                        <h4>📈 Visual Factor & Risk Analysis Chart</h4>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h4 style="margin: 0;">📈 Visual Factor & Risk Analysis Chart</h4>
+                            <div class="graph-toggle-btns" id="graph-toggle-container" style="display: flex; gap: 5px; display: none;">
+                                <button id="btn-show-bar" class="btn-secondary" style="padding: 2px 8px; font-size: 0.75rem; background: var(--primary-color); border-color: var(--primary-color); color: white;">Bar</button>
+                                <button id="btn-show-radar" class="btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;">Radar</button>
+                            </div>
+                        </div>
                         <div style="position: relative; height: 260px; width: 100%;">
                             <canvas id="modal-chart-canvas"></canvas>
                         </div>
@@ -545,6 +548,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ruby/ruby.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
-    <script src="app.js?v=7.6"></script>
+    <script src="app.js?v=7.10"></script>
 </body>
 </html>
