@@ -3,9 +3,9 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     // ── State ────────────────────────────────────────────────────
-    let mode = 'paste';
+    window.mode = 'paste';
     let selectedFile = null;
-    let lastReport = null;
+    window.lastReport = null;
     let supabaseClient = null;
 
     // ── Theme Toggle ─────────────────────────────────────────────
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ruby:       'ruby',
     };
 
-    const editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
+    window.editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
         mode: 'python',
         theme: 'darcula',
         lineNumbers: true,
@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'Ctrl-Enter': () => triggerRun()
         }
     });
+    const editor = window.editor;
     editor.setValue(
         `# Example: paste your Python code here\n\ndef vulnerable_fn(data):\n    api_key = "sk-ABCDEFGH1234567890"\n    eval(data)                         # unsafe\n    for i in range(1000):\n        for j in range(1000):          # O(n²) nested loop\n            pass\n`
     );
@@ -172,6 +173,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnPaste      = document.getElementById('btn-mode-paste');
     const btnUpload     = document.getElementById('btn-mode-upload');
     const pasteArea     = document.getElementById('paste-area');
+    const githubArea    = document.getElementById('github-area');
+    const btnGithub     = document.getElementById('btn-mode-github');
+    const repoUrlInput  = document.getElementById('github-repo-url');
+    const filePathInput = document.getElementById('github-file-path');
     const uploadArea    = document.getElementById('upload-area');
     const dropZone      = document.getElementById('drop-zone');
     const fileInput     = document.getElementById('file-input');
@@ -200,18 +205,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ── Input Mode Toggle ────────────────────────────────────────
     btnPaste.addEventListener('click', () => {
-        mode = 'paste';
+        window.mode = 'paste'; mode = window.mode;
         setActiveTab(btnPaste, btnUpload);
+        if(btnGithub) btnGithub.classList.remove('active');
         pasteArea.classList.add('active');
         uploadArea.classList.remove('active');
+        if(githubArea) {
+            githubArea.classList.remove('active');
+            githubArea.style.display = 'none';
+        }
+        pasteArea.style.display = '';
+        uploadArea.style.display = 'none';
     });
 
     btnUpload.addEventListener('click', () => {
-        mode = 'upload';
+        window.mode = 'upload'; mode = window.mode;
         setActiveTab(btnUpload, btnPaste);
+        if(btnGithub) btnGithub.classList.remove('active');
         uploadArea.classList.add('active');
         pasteArea.classList.remove('active');
+        if(githubArea) {
+            githubArea.classList.remove('active');
+            githubArea.style.display = 'none';
+        }
+        uploadArea.style.display = '';
+        pasteArea.style.display = 'none';
     });
+    
+    if(btnGithub) {
+        btnGithub.addEventListener('click', () => {
+            window.mode = 'github'; mode = window.mode;
+            btnGithub.classList.add('active');
+            btnPaste.classList.remove('active');
+            btnUpload.classList.remove('active');
+            if(githubArea) {
+                githubArea.classList.add('active');
+                githubArea.style.display = '';
+            }
+            pasteArea.classList.remove('active');
+            uploadArea.classList.remove('active');
+            pasteArea.style.display = 'none';
+            uploadArea.style.display = 'none';
+        });
+    }
 
     function setActiveTab(on, off) {
         on.classList.add('active');
@@ -384,7 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let report = null;
 
         try {
-            if (mode === 'paste') {
+            if (window.mode === 'paste') {
                 // Build a pseudo-filename from detected language for backend hint
                 const langExtMap = {
                     python: 'snippet.py', javascript: 'snippet.js', typescript: 'snippet.ts',
@@ -405,7 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 if (!res.ok) throw new Error(await res.text());
                 report = await res.json();
-            } else {
+            } else if (window.mode === 'upload') {
                 if (!selectedFile) {
                     alert('Please select a file first.');
                     return;
@@ -417,10 +453,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await fetch('/api/review/upload', { method: 'POST', body: fd });
                 if (!res.ok) throw new Error(await res.text());
                 report = await res.json();
+            } else if (window.mode === 'github') {
+                const repoUrl = repoUrlInput.value.trim();
+                const filePath = filePathInput.value.trim();
+                if (!repoUrl || !filePath) {
+                    alert('Please provide both GitHub Repository URL and File Path.');
+                    return;
+                }
+                const res = await fetch('/api/github-review', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        repo_url: repoUrl,
+                        file_path: filePath,
+                        query: query,
+                        session_id: sessionId
+                    })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                report = await res.json();
             }
 
             stopProgressAnimation(true);
-            lastReport = report;
+            window.lastReport = report; lastReport = report;
             render(report);
 
             if (supabaseClient) {
@@ -482,6 +537,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Build accordion
         accordion.innerHTML = '';
         report.reports.forEach(rep => buildAccordionItem(rep));
+        
+        // Show remediation section
+        const remSection = document.getElementById('remediation-section');
+        if (remSection) {
+            remSection.style.display = 'block';
+        }
     }
 
     // ── Dynamic Graph Visualizer ─────────────────────────────────
@@ -1519,3 +1580,125 @@ function parseNexusMarkdown(text) {
 }
 
 
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Remediation Setup
+    const remediationSection = document.getElementById('remediation-section');
+    const btnApplyFixes = document.getElementById('btn-apply-fixes');
+    const diffViewer = document.getElementById('diff-viewer');
+    const diffOutput = document.getElementById('diff-output');
+    const remediationLoader = document.getElementById('remediation-loader');
+
+    // Show remediation section when a review finishes
+    const observer = new MutationObserver(() => {
+        if (document.getElementById('report-content').style.display === 'flex' && window.lastReport) {
+            remediationSection.style.display = 'block';
+        } else {
+            remediationSection.style.display = 'none';
+            diffViewer.style.display = 'none';
+        }
+    });
+    observer.observe(document.getElementById('report-content'), { attributes: true, attributeFilter: ['style'] });
+
+    btnApplyFixes.addEventListener('click', async () => {
+        if (!window.lastReport) return;
+        
+        const categories = [];
+        if (document.getElementById('fix-cat-security').checked) categories.push('security');
+        if (document.getElementById('fix-cat-quality').checked) categories.push('quality');
+        if (document.getElementById('fix-cat-performance').checked) categories.push('performance');
+        if (document.getElementById('fix-cat-docs').checked) categories.push('docs_tests');
+
+        const errorDiv = document.getElementById('remediation-error');
+        if (errorDiv) errorDiv.style.display = 'none';
+        
+        if (categories.length === 0) {
+            if (errorDiv) {
+                errorDiv.textContent = 'Please select at least one category to apply fixes.';
+                errorDiv.style.display = 'block';
+            }
+            return;
+        }
+
+        let allFindings = [];
+        window.lastReport.reports.forEach(r => {
+            allFindings = allFindings.concat(r.findings);
+        });
+
+        // Check if there are any findings for the selected categories
+        const hasFindingsForSelectedCategories = allFindings.some(f => categories.includes(f.category) || categories.includes(f.category + '_tests') || (f.category === 'docs_tests' && categories.includes('docs_tests')) || categories.includes(f.category));
+        
+        // Normalize categories since frontend 'docs_tests' might map to backend 'docs' or 'tests'
+        // Actually, just checking if ANY of the findings have a category that loosely matches our selected ones
+        let matchFound = false;
+        allFindings.forEach(f => {
+            const c = f.category.toLowerCase();
+            if (categories.includes(c)) matchFound = true;
+            // Handle docs_tests mapping
+            if (categories.includes('docs_tests') && (c === 'docs' || c === 'tests' || c === 'docs_tests')) matchFound = true;
+        });
+
+        if (!matchFound) {
+            if (errorDiv) {
+                errorDiv.textContent = 'No errors to fix for the selected categories!';
+                errorDiv.style.display = 'block';
+            }
+            return;
+        }
+
+        // Determine code
+        let code = '';
+        if (typeof window.mode !== 'undefined') {
+            if (window.mode === 'paste') {
+                code = window.editor.getValue();
+            } else if (window.mode === 'github') {
+                // Not perfectly saving raw code here, but for now we assume backend has it or we can fetch it. 
+                // Let's refetch from github for remediation!
+                const repoUrl = document.getElementById('github-repo-url').value;
+                const filePath = document.getElementById('github-file-path').value;
+                try {
+                    const r = await fetch(`https://raw.githubusercontent.com/${new URL(repoUrl).pathname.split('/').slice(1,3).join('/')}/main/${filePath}`);
+                    if (r.ok) code = await r.text();
+                } catch(e) { }
+            }
+        }
+        
+        if(!code) {
+             if (errorDiv) {
+                errorDiv.textContent = 'Could not load original code for remediation.';
+                errorDiv.style.display = 'block';
+            }
+             return;
+        }
+
+        remediationLoader.style.display = 'block';
+        btnApplyFixes.disabled = true;
+
+        try {
+            const res = await fetch('/api/github-remediate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code: code,
+                    findings: allFindings,
+                    categories: categories
+                })
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
+            
+            diffViewer.style.display = 'block';
+            diffOutput.textContent = data.fixed_code;
+            
+        } catch (err) {
+            if (errorDiv) {
+                errorDiv.textContent = 'Remediation Error: ' + err.message;
+                errorDiv.style.display = 'block';
+            }
+        } finally {
+            remediationLoader.style.display = 'none';
+            btnApplyFixes.disabled = false;
+        }
+    });
+});

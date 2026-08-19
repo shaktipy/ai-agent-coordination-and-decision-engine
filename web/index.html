@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/darcula.min.css">
-    <link rel="stylesheet" href="style.css?v=3.0">
+    <link rel="stylesheet" href="style.css?v=4.0">
 
 </head>
 <body>
@@ -104,6 +104,7 @@
                 <div class="input-controls">
                     <button id="btn-mode-paste" class="tab-btn active">📋 Paste Code</button>
                     <button id="btn-mode-upload" class="tab-btn">📁 Upload File</button>
+                    <button id="btn-mode-github" class="tab-btn">🐙 GitHub MCP</button>
                 </div>
 
                 <div class="tab-content">
@@ -143,6 +144,22 @@
                             <div id="file-info" class="file-info" style="display:none">
                                 <span class="file-name">filename.py</span>
                                 <button id="btn-remove-file" class="btn-icon" title="Remove file">✕</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- GitHub MCP mode -->
+                    <div id="github-area" class="tab-pane" style="display: none;">
+                        <div class="github-mcp-form" style="padding: 15px; border: 1px dashed var(--border-color); border-radius: 8px;">
+                            <p style="margin-bottom: 15px; color: var(--text-secondary); font-size: 0.9rem;">Review a single file directly from any GitHub repository using Real-Time MCP Engine.</p>
+                            
+                            <div class="form-group" style="margin-bottom: 15px;">
+                                <label for="github-repo-url" style="display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-secondary);">Repository URL</label>
+                                <input type="text" id="github-repo-url" class="input-field" placeholder="e.g. https://github.com/shaktipy/repo" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="github-file-path" style="display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-secondary);">File Path (Single File)</label>
+                                <input type="text" id="github-file-path" class="input-field" placeholder="e.g. src/main.py" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
                             </div>
                         </div>
                     </div>
@@ -273,6 +290,50 @@
                             <div class="accordion-container" id="agent-accordion"></div>
                         </div>
 
+                        <!-- Remediation Section -->
+                        <div class="remediation-section" id="remediation-section" style="display: none; margin-top: 20px; padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card);">
+                            <h3>🛠️ Code Remediation</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">Select categories to automatically apply fixes based on findings.</p>
+                            <div class="remediation-controls" style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px; flex-wrap: wrap;">
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-security" value="security"> Security</label>
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-quality" value="quality"> Quality</label>
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-performance" value="performance"> Performance</label>
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-docs" value="docs_tests"> Docs</label>
+                                <button id="btn-apply-fixes" class="btn-primary" style="padding: 6px 16px; font-size: 0.85rem; margin-left: auto;">Generate Fixes</button>
+                            </div>
+                            <div id="remediation-loader" class="loader" style="display: none; border-color: var(--primary-color) transparent transparent transparent; margin: 0 auto;"></div>
+                            
+                            <div id="remediation-error" style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 10px; font-size: 0.85rem;"></div>
+                            
+                            <!-- Diff Viewer -->
+                            <div id="diff-viewer" style="display: none; margin-top: 15px;">
+                                <h4 style="margin-bottom: 8px; color: var(--text-primary);">Proposed Fixes (Diff)</h4>
+                                <div id="diff-output" style="background: #1e1e1e; color: #d4d4d4; border: 1px solid #333; border-radius: 6px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; white-space: pre-wrap; overflow-x: auto; max-height: 400px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Remediation Section -->
+                        <div class="remediation-section" id="remediation-section" style="display: none; margin-top: 20px; padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card);">
+                            <h3>🛠️ Code Remediation</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">Select categories to automatically apply fixes based on findings.</p>
+                            <div class="remediation-controls" style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px; flex-wrap: wrap;">
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-security" value="security"> Security</label>
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-quality" value="quality"> Quality</label>
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-performance" value="performance"> Performance</label>
+                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-docs" value="docs_tests"> Docs</label>
+                                <button id="btn-apply-fixes" class="btn-primary" style="padding: 6px 16px; font-size: 0.85rem; margin-left: auto;">Generate Fixes</button>
+                            </div>
+                            <div id="remediation-loader" class="loader" style="display: none; border-color: var(--primary-color) transparent transparent transparent; margin: 0 auto;"></div>
+                            
+                            <div id="remediation-error" style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 10px; font-size: 0.85rem;"></div>
+                            
+                            <!-- Diff Viewer -->
+                            <div id="diff-viewer" style="display: none; margin-top: 15px;">
+                                <h4 style="margin-bottom: 8px; color: var(--text-primary);">Proposed Fixes (Diff)</h4>
+                                <div id="diff-output" style="background: #1e1e1e; color: #d4d4d4; border: 1px solid #333; border-radius: 6px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; white-space: pre-wrap; overflow-x: auto; max-height: 400px;"></div>
+                            </div>
+                        </div>
+
                         <!-- Score + Executive Summary (BELOW findings) -->
                         <div class="report-header">
                             <div class="exec-summary" style="width: 100%;">
@@ -283,6 +344,22 @@
                                         ↓ Export PDF
                                     </button>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- GitHub MCP mode -->
+                    <div id="github-area" class="tab-pane" style="display: none;">
+                        <div class="github-mcp-form" style="padding: 15px; border: 1px dashed var(--border-color); border-radius: 8px;">
+                            <p style="margin-bottom: 15px; color: var(--text-secondary); font-size: 0.9rem;">Review a single file directly from any GitHub repository using Real-Time MCP Engine.</p>
+                            
+                            <div class="form-group" style="margin-bottom: 15px;">
+                                <label for="github-repo-url" style="display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-secondary);">Repository URL</label>
+                                <input type="text" id="github-repo-url" class="input-field" placeholder="e.g. https://github.com/shaktipy/repo" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="github-file-path" style="display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-secondary);">File Path (Single File)</label>
+                                <input type="text" id="github-file-path" class="input-field" placeholder="e.g. src/main.py" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
                             </div>
                         </div>
                     </div>
@@ -468,6 +545,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ruby/ruby.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
-    <script src="app.js?v=6.2"></script>
+    <script src="app.js?v=7.6"></script>
 </body>
 </html>
