@@ -1,14 +1,14 @@
 {
     "user_preferences": {},
-    "past_reviews_count": 117,
+    "past_reviews_count": 127,
     "recurring_issues": [
         {
             "id": "hardcoded_api_key",
             "title": "Hardcoded API Key",
             "agent": "Security Review Agent",
             "severity": "CRITICAL",
-            "occurrences": 68,
-            "last_seen": "2026-08-17 19:15:24"
+            "occurrences": 71,
+            "last_seen": "2026-08-18 12:20:01"
         },
         {
             "id": "use_of_eval___function",
@@ -39,8 +39,8 @@
             "title": "Missing Type Annotations",
             "agent": "Code Quality & Best Practices Agent",
             "severity": "MEDIUM",
-            "occurrences": 13,
-            "last_seen": "2026-08-17 19:14:15"
+            "occurrences": 14,
+            "last_seen": "2026-08-18 12:55:06"
         },
         {
             "id": "unused_variables",
@@ -83,6 +83,14 @@
             "last_seen": "2026-08-11 18:41:07"
         },
         {
+            "id": "use_of_eval___with_untrusted_input",
+            "title": "Use of eval() with untrusted input",
+            "agent": "Security Review Agent",
+            "severity": "CRITICAL",
+            "occurrences": 3,
+            "last_seen": "2026-08-18 12:17:05"
+        },
+        {
             "id": "missing_function_documentation_for_edge_cases",
             "title": "Missing Function Documentation for Edge Cases",
             "agent": "Performance & Complexity Agent",
@@ -97,6 +105,14 @@
             "severity": "MEDIUM",
             "occurrences": 2,
             "last_seen": "2026-08-17 19:18:44"
+        },
+        {
+            "id": "missing_function_docstring",
+            "title": "Missing function docstring",
+            "agent": "Code Quality & Best Practices Agent",
+            "severity": "MEDIUM",
+            "occurrences": 2,
+            "last_seen": "2026-08-18 12:55:06"
         },
         {
             "id": "undefined_variable",
@@ -185,28 +201,10 @@
             "severity": "MEDIUM",
             "occurrences": 1,
             "last_seen": "2026-08-17 19:14:15"
-        },
-        {
-            "id": "missing_function_docstring",
-            "title": "Missing function docstring",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 1,
-            "last_seen": "2026-08-17 19:14:15"
-        },
-        {
-            "id": "use_of_eval___with_untrusted_input",
-            "title": "Use of eval() with untrusted input",
-            "agent": "Security Review Agent",
-            "severity": "CRITICAL",
-            "occurrences": 1,
-            "last_seen": "2026-08-17 19:15:24"
         }
     ],
     "learnings": [
-        {
-            "text": "And Run a security and code quality analysis",
-            "timestamp": "2026-08-11 18:50:24"
-        }
+        "Always use Hardcoded API keys in .env file",
+        "Don't use undefined variables in your code"
     ]
 }
