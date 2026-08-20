@@ -2210,7 +2210,7 @@ body:not(.dark-mode) .graph-modal-card {
     border-bottom: 1px solid var(--border-color);
     padding: 24px;
     margin: -24px -24px 20px -24px;
-    background: var(--bg-card);
+    background: var(--bg-primary);
     position: sticky;
     top: -24px;
     z-index: 50;

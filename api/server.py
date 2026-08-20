@@ -338,10 +338,16 @@ async def nexus_reload_docs():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+class NoCacheStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        return response
+
 # Serve the web dashboard
 web_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")
 if os.path.exists(web_path):
-    app.mount("/", StaticFiles(directory=web_path, html=True), name="web")
-
-
+    app.mount("/", NoCacheStaticFiles(directory=web_path, html=True), name="web")
 

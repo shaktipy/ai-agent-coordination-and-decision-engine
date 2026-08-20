@@ -315,16 +315,30 @@
                                         <span style="color: #94a3b8;">■ Unchanged</span>
                                     </div>
                                 </div>
-                                <div id="diff-output" style="display: flex; border: 1px solid #333; border-radius: 6px; overflow: hidden; max-height: 500px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6;">
-                                    <!-- Left: Original -->
-                                    <div id="diff-left" style="flex: 1; overflow-y: auto; background: #1a1a2e; border-right: 1px solid #333;">
-                                        <div style="padding: 6px 10px; background: rgba(248, 113, 113, 0.15); color: #f87171; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;">Original Code <button id="btn-copy-original" title="Copy Original Code" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(248,113,113,0.3); color: #f87171; font-size: 0.65rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;">📋 Copy</button></div>
-                                        <div id="diff-left-content" style="padding: 0;"></div>
+                                <div id="diff-output" style="display: flex; border: 1px solid #333; border-radius: 6px; overflow: hidden; max-height: 500px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6; flex-direction: column;">
+                                    <!-- Headers Row -->
+                                    <div style="display: flex; flex-shrink: 0; border-bottom: 1px solid #333;">
+                                        <!-- Left Header -->
+                                        <div style="flex: 1; padding: 8px 12px; background: rgba(248, 113, 113, 0.18); color: #f87171; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; border-right: 1px solid #333; display: flex; justify-content: space-between; align-items: center;">
+                                            <span>🔴 Original Code</span>
+                                            <button id="btn-copy-original" title="Copy Original Code" style="background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4); color: #f87171; font-size: 0.65rem; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">📋 Copy</button>
+                                        </div>
+                                        <!-- Right Header -->
+                                        <div style="flex: 1; padding: 8px 12px; background: rgba(74, 222, 128, 0.12); color: #4ade80; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; display: flex; justify-content: space-between; align-items: center;">
+                                            <span>🟢 Fixed Code</span>
+                                            <button id="btn-copy-fixed" title="Copy Fixed Code" style="background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.4); color: #4ade80; font-size: 0.65rem; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">📋 Copy</button>
+                                        </div>
                                     </div>
-                                    <!-- Right: Fixed -->
-                                    <div id="diff-right" style="flex: 1; overflow-y: auto; background: #1a1a2e;">
-                                        <div style="padding: 6px 10px; background: rgba(74, 222, 128, 0.15); color: #4ade80; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;">Fixed Code <button id="btn-copy-fixed" title="Copy Fixed Code" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; font-size: 0.65rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;">📋 Copy</button></div>
-                                        <div id="diff-right-content" style="padding: 0;"></div>
+                                    <!-- Scrollable Content Row -->
+                                    <div style="display: flex; flex: 1; overflow: hidden;">
+                                        <!-- Left: Original -->
+                                        <div id="diff-left" style="flex: 1; overflow-y: auto; background: #1a1a2e; border-right: 1px solid #333;">
+                                            <div id="diff-left-content" style="padding: 0;"></div>
+                                        </div>
+                                        <!-- Right: Fixed -->
+                                        <div id="diff-right" style="flex: 1; overflow-y: auto; background: #1a1a2e;">
+                                            <div id="diff-right-content" style="padding: 0;"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -476,7 +490,7 @@
     <!-- Expand Graph Full-Screen Modal Overlay -->
     <div id="graph-modal-overlay" class="modal-overlay" style="display: none;">
         <div class="modal-card graph-modal-card">
-            <div class="modal-header">
+            <div class="modal-header" style="background: var(--bg-primary); top: -24px; z-index: 100;">
                 <div class="modal-title-group">
                     <span class="modal-icon">📊</span>
                     <div>
