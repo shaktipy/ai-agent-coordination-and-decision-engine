@@ -26,8 +26,14 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 
 ## 📸 Screenshots
 
-![Dashboard View 1](assets/screenshot1.png)
-![Dashboard View 2](assets/screenshot2.png)
+### ☀️ Light Mode — Dashboard & Code Editor
+![Dashboard Light Mode](assets/dashboard-light-mode.png)
+
+### 🐙 GitHub MCP — Real-Time Repository Review
+![GitHub MCP Review](assets/github-mcp-review.png)
+
+### 🌙 Dark Mode — Dashboard with Nexus Bot RAG Assistant
+![Dark Mode with Nexus Bot](assets/dashboard-dark-mode-nexusbot.png)
 
 ---
 

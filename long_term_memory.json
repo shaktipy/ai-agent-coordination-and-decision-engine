@@ -1,14 +1,14 @@
 {
     "user_preferences": {},
-    "past_reviews_count": 144,
+    "past_reviews_count": 145,
     "recurring_issues": [
         {
             "id": "hardcoded_api_key",
             "title": "Hardcoded API Key",
             "agent": "Security Review Agent",
             "severity": "CRITICAL",
-            "occurrences": 77,
-            "last_seen": "2026-08-20 12:02:14"
+            "occurrences": 79,
+            "last_seen": "2026-08-20 06:38:57"
         },
         {
             "id": "use_of_eval___function",
@@ -71,8 +71,8 @@
             "title": "Missing function docstring",
             "agent": "Code Quality & Best Practices Agent",
             "severity": "MEDIUM",
-            "occurrences": 5,
-            "last_seen": "2026-08-20 07:55:22"
+            "occurrences": 6,
+            "last_seen": "2026-08-20 06:38:57"
         },
         {
             "id": "unused_loop_variables",
@@ -121,6 +121,14 @@
             "severity": "MEDIUM",
             "occurrences": 2,
             "last_seen": "2026-08-16 21:53:45"
+        },
+        {
+            "id": "inefficient_o_n___nested_loop",
+            "title": "Inefficient O(n²) nested loop",
+            "agent": "Security Review Agent",
+            "severity": "MEDIUM",
+            "occurrences": 2,
+            "last_seen": "2026-08-20 06:38:57"
         },
         {
             "id": "undefined_variable",
@@ -190,14 +198,6 @@
             "id": "missing_unit_test_for_function_hello",
             "title": "Missing unit test for function hello",
             "agent": "Documentation & Test Coverage Agent",
-            "severity": "MEDIUM",
-            "occurrences": 1,
-            "last_seen": "2026-08-17 19:14:15"
-        },
-        {
-            "id": "missing_function_documentation_for_hello",
-            "title": "Missing function documentation for hello",
-            "agent": "Performance & Complexity Agent",
             "severity": "MEDIUM",
             "occurrences": 1,
             "last_seen": "2026-08-17 19:14:15"
