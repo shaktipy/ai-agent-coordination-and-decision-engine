@@ -396,6 +396,42 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 1200);
     }
 
+    // ── Language Mismatch Toast ───────────────────────────────────
+    // Inject toast DOM once
+    const _toast = document.createElement('div');
+    _toast.className = 'lang-toast';
+    _toast.innerHTML = `
+        <span class="lang-toast-icon">⚠️</span>
+        <div class="lang-toast-body">
+            <div class="lang-toast-title">Wrong Language Selected!</div>
+            <div class="lang-toast-msg" id="lang-toast-msg"></div>
+        </div>
+        <button class="lang-toast-close" id="lang-toast-close">✕</button>`;
+    document.body.appendChild(_toast);
+    let _toastTimer = null;
+
+    document.getElementById('lang-toast-close').addEventListener('click', () => hideLangToast());
+
+    function showLangMismatchToast(detectedLang, selectedLang) {
+        const detectedName = LANG_NAMES[detectedLang] || detectedLang;
+        const selectedName = LANG_NAMES[selectedLang] || selectedLang;
+        document.getElementById('lang-toast-msg').textContent =
+            `Your code looks like ${detectedName}, but you have selected ${selectedName}. Please select the correct language or check your code.`;
+        _toast.classList.add('show');
+        // Shake the parent row (native <select> ignores border/shadow CSS)
+        const selectorRow = langSelector.closest('.lang-selector-row') || langSelector.parentElement;
+        selectorRow.classList.add('lang-selector-error');
+        clearTimeout(_toastTimer);
+        _toastTimer = setTimeout(() => hideLangToast(), 6000);
+    }
+
+    function hideLangToast() {
+        _toast.classList.remove('show');
+        const selectorRow = langSelector.closest('.lang-selector-row') || langSelector.parentElement;
+        selectorRow.classList.remove('lang-selector-error');
+        clearTimeout(_toastTimer);
+    }
+
     // ── Run Analysis ─────────────────────────────────────────────
     function triggerRun() {
         if (btnRun.disabled) return;
@@ -403,6 +439,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     btnRun.addEventListener('click', async () => {
+
+        // ── Language Mismatch Guard (paste mode only) ────────────
+        if (window.mode === 'paste') {
+            const selectedVal = langSelector.value;
+            // Only validate when user has explicitly picked a language (not 'auto')
+            if (selectedVal !== 'auto') {
+                const code = editor.getValue();
+                const detected = clientDetectLang(code);
+                // If we have a confident detection AND it doesn't match selection → block
+                if (detected && detected !== selectedVal) {
+                    showLangMismatchToast(detected, selectedVal);
+                    return; // ← stop analysis, don't waste tokens
+                }
+            }
+        }
+        hideLangToast(); // clear any stale toast on successful run
+
         // UI: loading state
         btnRun.disabled = true;
         document.querySelectorAll('.btn-text').forEach(el => el.style.display = 'none');
