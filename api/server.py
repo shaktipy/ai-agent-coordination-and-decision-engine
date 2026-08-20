@@ -130,7 +130,7 @@ class GithubReviewRequest(BaseModel):
 async def github_review(req: GithubReviewRequest):
     global _LAST_REPORT
     try:
-        # Fetch file via simulated GitHub MCP
+        # Fetch file from GitHub
         code_str = get_github_file(req.repo_url, req.file_path)
         
         # We enforce single-file review by just passing it as the code and filename
@@ -147,6 +147,50 @@ async def github_review(req: GithubReviewRequest):
         return final_report
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class GithubRepoFilesRequest(BaseModel):
+    repo_url: str
+
+@app.post("/api/github-repo-files")
+async def github_repo_files(req: GithubRepoFilesRequest):
+    """Fetch the list of reviewable code files from a public GitHub repository."""
+    import requests as _req
+    from urllib.parse import urlparse as _urlparse
+    ALLOWED_EXTS = {
+        '.py', '.js', '.ts', '.jsx', '.tsx', '.java', '.go',
+        '.rs', '.cpp', '.c', '.cs', '.php', '.rb', '.kt', '.swift'
+    }
+    try:
+        parts = _urlparse(req.repo_url).path.strip('/').split('/')
+        if len(parts) < 2:
+            raise HTTPException(status_code=400, detail="Invalid GitHub repository URL")
+        owner, repo = parts[0], parts[1]
+        files = []
+        branch = "main"
+        for br in ["main", "master"]:
+            r = _req.get(
+                f"https://api.github.com/repos/{owner}/{repo}/git/trees/{br}?recursive=1",
+                headers={"Accept": "application/vnd.github.v3+json"},
+                timeout=10
+            )
+            if r.status_code == 200:
+                branch = br
+                tree = r.json().get("tree", [])
+                files = [
+                    item["path"] for item in tree
+                    if item["type"] == "blob"
+                    and any(item["path"].endswith(ext) for ext in ALLOWED_EXTS)
+                ]
+                break
+        if not files:
+            raise HTTPException(status_code=404, detail="No reviewable files found or repository not accessible.")
+        return {"files": sorted(files), "branch": branch}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch repo files: {e}")
+
 
 class GithubRemediateRequest(BaseModel):
     code: str

@@ -1,13 +1,12 @@
 """
-api/github_mcp.py — GitHub MCP Client integration
+api/github_mcp.py — GitHub file fetcher
 """
 import requests
 from urllib.parse import urlparse
 
 def get_github_file(repo_url: str, file_path: str) -> str:
     """
-    Fetches the raw contents of a file from a GitHub repository.
-    Simulates an MCP tool call to `@modelcontextprotocol/server-github` `get_file_contents`.
+    Fetches the raw contents of a file from a public GitHub repository.
     """
     # Parse repo url: https://github.com/shaktipy/ai-agent-coordination-and-decision-engine
     path_parts = urlparse(repo_url).path.strip('/').split('/')

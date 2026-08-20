@@ -15,10 +15,9 @@ def build_llm(
     model: str = "openai/gpt-oss-120b",
     temperature: float = 0.0,
 ):
-    # Override old model string if it's passed from agents
-    if model in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
-        model = "openai/gpt-oss-120b"
-
+    # Use the environment variable if present, overriding legacy hardcoded models
+    if model in ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
+        model = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
     if provider == "groq":
         from langchain_groq import ChatGroq
         return ChatGroq(
