@@ -713,6 +713,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         
                         const d = window.currentChartData;
+                        const isDarkNow = document.body.classList.contains('dark-mode');
+                        const gridColor = isDarkNow ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.15)';
+                        const labelColor = isDarkNow ? '#94A3B8' : '#475569';
                         
                         if (type === 'radar') {
                             window.modalChartInstance = new window.Chart(ctx, {
@@ -737,14 +740,14 @@ document.addEventListener('DOMContentLoaded', () => {
                                     maintainAspectRatio: false,
                                     scales: {
                                         r: {
-                                            angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
-                                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
-                                            pointLabels: { color: '#94A3B8', font: { family: 'Outfit', size: 12 } },
+                                            angleLines: { color: gridColor },
+                                            grid: { color: gridColor, circular: true },
+                                            pointLabels: { color: labelColor, font: { family: 'Outfit', size: 12 } },
                                             ticks: { display: false, min: 0, max: 100 }
                                         }
                                     },
                                     plugins: {
-                                        legend: { labels: { color: '#94A3B8' } }
+                                        legend: { labels: { color: labelColor } }
                                     }
                                 }
                             });
@@ -757,8 +760,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 {
                                     label: 'Dimension Check Score (%)',
                                     data: scoresData,
-                                    backgroundColor: barBgColor,
-                                    borderColor: barBorderColor,
+                                    backgroundColor: d.barBgColor,
+                                    borderColor: d.barBorderColor,
                                     borderWidth: 2,
                                     borderRadius: 6,
                                     yAxisID: 'y'
@@ -779,20 +782,20 @@ document.addEventListener('DOMContentLoaded', () => {
                             maintainAspectRatio: false,
                             plugins: {
                                 legend: {
-                                    labels: { color: '#94A3B8', font: { family: 'Outfit', size: 12, weight: '600' } }
+                                    labels: { color: labelColor, font: { family: 'Outfit', size: 12, weight: '600' } }
                                 },
                                 tooltip: {
-                                    backgroundColor: '#0F172A',
-                                    titleColor: '#F8FAFC',
-                                    bodyColor: '#CBD5E1',
-                                    borderColor: barBorderColor,
+                                    backgroundColor: isDarkNow ? '#0F172A' : '#FFFFFF',
+                                    titleColor: isDarkNow ? '#F8FAFC' : '#0F172A',
+                                    bodyColor: isDarkNow ? '#CBD5E1' : '#334155',
+                                    borderColor: d.barBorderColor,
                                     borderWidth: 1
                                 }
                             },
                             scales: {
                                 x: {
-                                    ticks: { color: '#94A3B8', font: { family: 'Outfit', size: 11, weight: '600' } },
-                                    grid: { color: 'rgba(255, 255, 255, 0.06)' }
+                                    ticks: { color: labelColor, font: { family: 'Outfit', size: 11, weight: '600' } },
+                                    grid: { color: gridColor }
                                 },
                                 y: {
                                     type: 'linear',
@@ -800,9 +803,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                     position: 'left',
                                     min: 0,
                                     max: 100,
-                                    ticks: { color: '#94A3B8', font: { family: 'Outfit' } },
-                                    grid: { color: 'rgba(255, 255, 255, 0.06)' },
-                                    title: { display: true, text: 'Check Score (%)', color: '#94A3B8' }
+                                    ticks: { color: labelColor, font: { family: 'Outfit' } },
+                                    grid: { color: gridColor },
+                                    title: { display: true, text: 'Check Score (%)', color: labelColor }
                                 },
                                 y1: {
                                     type: 'linear',
