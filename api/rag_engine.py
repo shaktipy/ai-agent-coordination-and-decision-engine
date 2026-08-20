@@ -143,11 +143,10 @@ class RAGEngine:
 
         # Attempt to use Gemini / LLM if API Key present
         try:
-            import google.generativeai as genai
+            import google.genai as genai
             api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-            if api_key:
-                genai.configure(api_key=api_key)
-                model = genai.GenerativeModel("gemini-1.5-flash")
+            if api_key and not api_key.startswith("AQ."):
+                client = genai.Client(api_key=api_key)
                 prompt = f"""You are 'Nexus Bot', an expert AI assistant for the Enterprise Workflow Platform.
 
 CRITICAL INSTRUCTIONS:
@@ -162,7 +161,10 @@ USER QUESTION:
 {query}
 
 NEXUS BOT ANSWER:"""
-                res = model.generate_content(prompt)
+                res = client.models.generate_content(
+                    model="gemini-2.0-flash",
+                    contents=prompt
+                )
                 if res and res.text:
                     return {
                         "answer": res.text.strip(),
