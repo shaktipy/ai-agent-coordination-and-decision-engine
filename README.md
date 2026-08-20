@@ -18,8 +18,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 - **🤖 Nexus Bot (RAG Assistant)**: AI Assistant with pulsing trigger button, TF-IDF / Gemini-powered documentation RAG, and full dark-mode support.
 - **📋 Structured Report Accordion**: Agent-by-agent findings table with severity tags, line references, and fix suggestions.
 - **📜 Review History & Memory**: Persistent session memory via Supabase (cloud) or local API fallback.
-- **📈 Prometheus Metrics & Grafana Dashboard**: Built-in `/metrics` endpoint with a pre-provisioned Grafana dashboard for live monitoring.
-- **🐙 GitHub MCP Real-Time Review**: Fetch and review a **single file** directly from any public GitHub repository in real-time — no cloning or uploading needed.
+- **🐙 GitHub File Review**: Automatically fetches a repository's file tree directly from public GitHub repositories for easy point-and-click single-file selection and real-time review.
 - **🛠️ AI Code Remediation Engine**: After a review, select issue categories (Security, Quality, Performance, Docs) and let the AI apply targeted fixes. A built-in diff viewer shows the patched code.
 
 ---
@@ -29,8 +28,8 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 ### ☀️ Light Mode — Dashboard & Code Editor
 ![Dashboard Light Mode](assets/dashboard-light-mode.png)
 
-### 🐙 GitHub MCP — Real-Time Repository Review
-![GitHub MCP Review](assets/github-mcp-review.png)
+### 🐙 GitHub — Real-Time Repository Review
+![GitHub Review](assets/github-mcp-review.png)
 
 ### 🌙 Dark Mode — Dashboard with Nexus Bot RAG Assistant
 ![Dark Mode with Nexus Bot](assets/dashboard-dark-mode-nexusbot.png)
@@ -90,13 +89,11 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | **DocsTestAgent** | Checks public docstring coverage and unit-test file presence |
 | **Aggregator** | Merges findings, computes health score (critical: -15, high: -8, medium: -4, low: -1) |
 | **RemediationAgent** ⭐ | Takes findings + selected categories and uses LLM to generate targeted code fixes |
-| **GitHub MCP** ⭐ | Fetches a single file from any public GitHub repo — enforces single-file review scope |
+| **GitHub Integration** ⭐ | Fetches a file tree from any public GitHub repo — enforces point-and-click single-file review scope |
 | **MemoryManager** | Manages short-term context and long-term memory for persistent AI awareness |
 | **ReportRenderer** | Builds styled multi-section PDF from FinalReviewReport via reportlab |
 | **Nexus Bot (RAG Assistant)** | AI Assistant with TF-IDF / Gemini powered documentation RAG |
-| **FastAPI Server** | Serves REST API (`/api/review`, `/api/github-review`, `/api/github-remediate`, `/api/nexus/chat`) and web dashboard |
-| **Prometheus Metrics** | `/metrics` endpoint exposing total reviews, recurring issues, learned rules |
-| **Grafana Dashboard** | Pre-provisioned Nexus dashboard via `grafana/provisioning/` |
+| **FastAPI Server** | Serves REST API (`/api/review`, `/api/github-review`, `/api/github-repo-files`, `/api/github-remediate`, `/api/nexus/chat`) and web dashboard |
 
 ---
 
@@ -113,22 +110,21 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | Dashboard & Bot UI | HTML5, CSS3 (glassmorphism, dark/light themes), JavaScript (Chart.js, CodeMirror) |
 | GitHub Integration | GitHub Raw Content API (MCP-style single-file fetching) |
 | Code Remediation | LLM-powered category-aware fix engine with diff viewer |
-| Monitoring | Prometheus, Grafana, Docker Compose |
 | Auth & Storage | Supabase (PostgreSQL + Auth) |
 | Tests | pytest |
 
 ---
 
-## 🐙 GitHub MCP Review & 🛠️ Code Remediation (New)
+## 🐙 GitHub Review & 🛠️ Code Remediation (New)
 
-### GitHub MCP — Single File Review
-1. Click the **🐙 GitHub MCP** tab in the left panel
-2. Enter a public **Repository URL** (e.g. `https://github.com/user/repo`)
-3. Enter the **File Path** of a single file (e.g. `src/main.py`)
+### GitHub — Auto File-Fetch Review
+1. Click the **🐙 GitHub** tab in the left panel
+2. Enter a public **Repository URL** (e.g. `https://github.com/shaktipy/ai-agent-coordination-and-decision-engine`)
+3. The system will automatically fetch the entire file tree. Select a file from the list.
 4. Optionally add instructions in the query box (e.g. `run security analysis only`)
 5. Click **Initiate Enterprise Workflow Analysis**
 
-> ⚠️ Only **single-file** reviews are supported. The engine fetches exactly the file you specify.
+> ⚠️ Only **single-file** reviews are supported. The engine fetches exactly the file you specify from the GitHub tree API.
 
 ### Code Remediation — AI-Powered Fixes
 After any review (paste, upload, or GitHub), a **Code Remediation** panel appears:
@@ -169,15 +165,13 @@ python main.py
 ```
 Open **http://localhost:8000** in your browser.
 
-**Option B - Docker Compose (with Prometheus + Grafana monitoring)**
+**Option B - Docker Compose**
 ```bash
 docker-compose up --build
 ```
 | Service | URL |
 |---|---|
 | Nexus API + Dashboard | http://localhost:8000 |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3000 |
 
 ### 4 — Run tests
 ```bash
@@ -229,12 +223,6 @@ ai-agent-coordination-engine/
 +-- benchmark.py
 +-- docker-compose.yml
 +-- long_term_memory.json
-+-- prometheus/
-?   +-- prometheus.yml              <- Prometheus scrape config
-+-- grafana/
-?   +-- provisioning/
-?       +-- dashboards/
-?           +-- nexus_dashboard.json <- Pre-built Grafana dashboard
 +-- models/
 �   +-- schemas.py
 +-- rag_documents_structure.txt    <- RAG documentation structure guide
