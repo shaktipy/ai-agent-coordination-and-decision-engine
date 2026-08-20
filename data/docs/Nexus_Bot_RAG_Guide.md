@@ -1,7 +1,7 @@
 # Nexus Bot & RAG Engine Guide
 
 ## What is Nexus Bot?
-Nexus Bot is the built-in AI assistant of the Enterprise Workflow Platform. It is powered by a Retrieval-Augmented Generation (RAG) engine that retrieves context from project documentation and uses the Gemini AI model to generate accurate, context-aware answers.
+Nexus Bot is the built-in AI assistant of the Enterprise Workflow Platform. It is powered by a Retrieval-Augmented Generation (RAG) engine that retrieves context from project documentation and uses Groq LLM to generate accurate, context-aware answers.
 
 ## How the RAG Engine Works
 
@@ -16,10 +16,10 @@ When a user asks a question, the engine:
 4. Returns the top 3 most relevant chunks.
 
 ### Step 3 — LLM Answer Generation
-If a Gemini API key is configured:
-- The retrieved chunks are used as context.
-- Gemini 1.5 Flash generates a concise, markdown-formatted answer.
-- If Gemini is unavailable, a structured fallback response is returned from the chunk text directly.
+If a GROQ_API_KEY is configured:
+- The retrieved chunks are passed as context to the Groq LLM.
+- Groq generates a concise, markdown-formatted answer.
+- If Groq is unavailable, a structured fallback response is returned from the chunk text directly.
 
 ## How to Add New Documentation to Nexus Bot
 

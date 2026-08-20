@@ -141,33 +141,26 @@ class RAGEngine:
         # Build context
         context_str = "\n\n---\n\n".join([c.text for c in relevant_chunks])
 
-        # Attempt to use Gemini / LLM if API Key present
+        # Attempt to use Groq LLM for answer generation
         try:
-            import google.genai as genai
-            api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-            if api_key and not api_key.startswith("AQ."):
-                client = genai.Client(api_key=api_key)
-                prompt = f"""You are 'Nexus Bot', an expert AI assistant for the Enterprise Workflow Platform.
-
-CRITICAL INSTRUCTIONS:
-- Answer ONLY the specific question asked.
-- DO NOT mention or describe other tools, agents, or sections unless the user explicitly asks about them.
-- Be concise, direct, accurate, and format with clean markdown bullet points.
-
-DOCUMENTATION CONTEXT:
-{context_str}
-
-USER QUESTION:
-{query}
-
-NEXUS BOT ANSWER:"""
-                res = client.models.generate_content(
-                    model="gemini-2.0-flash",
-                    contents=prompt
-                )
-                if res and res.text:
+            from langchain_groq import ChatGroq
+            from langchain_core.messages import SystemMessage, HumanMessage
+            groq_api_key = os.getenv("GROQ_API_KEY", "")
+            groq_model   = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+            if groq_api_key:
+                llm = ChatGroq(model=groq_model, groq_api_key=groq_api_key, temperature=0.0)
+                messages = [
+                    SystemMessage(content=(
+                        "You are 'Nexus Bot', an expert AI assistant for the Enterprise Workflow Platform. "
+                        "Answer ONLY the specific question asked. Do NOT mention unrelated tools or sections. "
+                        "Be concise, direct, accurate, and format with clean markdown bullet points."
+                    )),
+                    HumanMessage(content=f"DOCUMENTATION CONTEXT:\n{context_str}\n\nUSER QUESTION:\n{query}\n\nNEXUS BOT ANSWER:")
+                ]
+                res = llm.invoke(messages)
+                if res and res.content:
                     return {
-                        "answer": res.text.strip(),
+                        "answer": res.content.strip(),
                         "sources": [],
                         "suggestions": self._generate_suggestions(query)
                     }

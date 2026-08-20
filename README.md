@@ -15,7 +15,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 - **🌐 Multi-Language Code Analysis**: Deep syntax/AST support for Python, plus regex-powered heuristic analysis for JavaScript, TypeScript, Java, C++, Go, Rust, C#, PHP, and Ruby.
 - **🔍 Live Auto-Detect (Paste Mode)**: Automatically identifies the language of pasted code and adjusts CodeMirror syntax highlighting dynamically.
 - **📊 Dynamic Analysis Graph**: Interactive Chart.js visualization mapping agent review scores and issue severity, with an expandable full-screen modal. Includes a toggleable **Radar Chart** for Full Code Analysis to visualize multi-dimensional agent performance.
-- **🤖 Nexus Bot (RAG Assistant)**: AI Assistant with pulsing trigger button, TF-IDF / Gemini-powered documentation RAG, and full dark-mode support.
+- **🤖 Nexus Bot (RAG Assistant)**: AI Assistant with pulsing trigger button, TF-IDF + Groq-powered documentation RAG, and full dark-mode support.
 - **📋 Structured Report Accordion**: Agent-by-agent findings table with severity tags, line references, and fix suggestions.
 - **📜 Review History & Memory**: Persistent session memory via Supabase (cloud) or local API fallback.
 - **🐙 GitHub File Review**: Automatically fetches a repository's file tree directly from public GitHub repositories for easy point-and-click single-file selection and real-time review.
@@ -92,7 +92,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | **GitHub Integration** ⭐ | Fetches a file tree from any public GitHub repo — enforces point-and-click single-file review scope |
 | **MemoryManager** | Manages short-term context and long-term memory for persistent AI awareness |
 | **ReportRenderer** | Builds styled multi-section PDF from FinalReviewReport via reportlab |
-| **Nexus Bot (RAG Assistant)** | AI Assistant with TF-IDF / Gemini powered documentation RAG |
+| **Nexus Bot (RAG Assistant)** | AI Assistant with TF-IDF + Groq-powered documentation RAG |
 | **FastAPI Server** | Serves REST API (`/api/review`, `/api/github-review`, `/api/github-repo-files`, `/api/github-remediate`, `/api/nexus/chat`) and web dashboard |
 
 ---
@@ -101,7 +101,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 
 | Layer | Technology |
 |---|---|
-| Agent / LLM | LangChain, OpenRouter (`openai/gpt-oss-120b`), Google Gemini AI |
+| Agent / LLM | LangChain, Groq (`openai/gpt-oss-120b`) |
 | RAG Engine | TF-IDF term frequency search, Markdown/PDF document parser, chunking pipeline |
 | Static Analysis | bandit, radon, pylint, AST (stdlib) |
 | Data Contracts | Pydantic v2 |
@@ -152,7 +152,7 @@ pip install -r requirements.txt
 Create `.env` in the project root:
 ```env
 GROQ_API_KEY=your_groq_api_key_here
-GEMINI_API_KEY=your_gemini_api_key_here
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 > Optional: Configure `web/config.js` with your Supabase URL and anon key for persistent review history and auth.
