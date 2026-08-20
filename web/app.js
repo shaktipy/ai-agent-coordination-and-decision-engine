@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const githubArea    = document.getElementById('github-area');
     const btnGithub     = document.getElementById('btn-mode-github');
     const repoUrlInput  = document.getElementById('github-repo-url');
-    const filePathInput = document.getElementById('github-file-path');
+    const hiddenFilePathInput = document.getElementById('github-file-path-hidden');
     const uploadArea    = document.getElementById('upload-area');
     const dropZone      = document.getElementById('drop-zone');
     const fileInput     = document.getElementById('file-input');
@@ -198,10 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Results / History tabs
     const tabResults    = document.getElementById('tab-results');
     const tabHistory    = document.getElementById('tab-history');
-    const tabGrafana    = document.getElementById('tab-grafana');
     const resultsPaneEl = document.getElementById('results-pane');
     const historyPane   = document.getElementById('history-pane');
-    const grafanaPane   = document.getElementById('grafana-pane');
 
     // ── Input Mode Toggle ────────────────────────────────────────
     btnPaste.addEventListener('click', () => {
@@ -254,6 +252,115 @@ document.addEventListener('DOMContentLoaded', () => {
         off.classList.remove('active');
     }
 
+    // ── GitHub Repo File Fetching ────────────────────────────────
+    let repoFetchTimeout = null;
+    let allFetchedFiles = [];
+    const githubFilesContainer = document.getElementById('github-files-container');
+    const githubFilesList = document.getElementById('github-files-list');
+    const githubFileSearch = document.getElementById('github-file-search');
+    const githubFetchStatus = document.getElementById('github-fetch-status');
+    const githubSelectedBadge = document.getElementById('github-selected-file');
+    const githubSelectedFileName = document.getElementById('github-selected-file-name');
+    const btnRemoveGithubFile = document.getElementById('btn-remove-github-file');
+
+    if (repoUrlInput) {
+        repoUrlInput.addEventListener('input', () => {
+            clearTimeout(repoFetchTimeout);
+            githubFetchStatus.textContent = '';
+            githubFilesContainer.style.display = 'none';
+            githubSelectedBadge.style.display = 'none';
+            if (hiddenFilePathInput) hiddenFilePathInput.value = '';
+            
+            const val = repoUrlInput.value.trim();
+            if (!val) return;
+            
+            githubFetchStatus.textContent = 'Typing...';
+            repoFetchTimeout = setTimeout(() => {
+                fetchRepoFiles(val);
+            }, 800);
+        });
+        
+        repoUrlInput.addEventListener('blur', () => {
+             // In case they paste and click away immediately
+             if (repoUrlInput.value.trim() && !allFetchedFiles.length) {
+                 clearTimeout(repoFetchTimeout);
+                 fetchRepoFiles(repoUrlInput.value.trim());
+             }
+        });
+    }
+
+    async function fetchRepoFiles(repoUrl) {
+        githubFetchStatus.textContent = 'Fetching files...';
+        githubFilesContainer.style.display = 'none';
+        allFetchedFiles = [];
+        
+        try {
+            const res = await fetch('/api/github-repo-files', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ repo_url: repoUrl })
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.detail || 'Failed to fetch files');
+            }
+            const data = await res.json();
+            allFetchedFiles = data.files;
+            
+            githubFetchStatus.textContent = `Found ${allFetchedFiles.length} files (Branch: ${data.branch})`;
+            renderGithubFiles(allFetchedFiles);
+            githubFilesContainer.style.display = 'block';
+            
+        } catch (e) {
+            githubFetchStatus.textContent = 'Error: ' + e.message;
+        }
+    }
+
+    function renderGithubFiles(files) {
+        githubFilesList.innerHTML = '';
+        files.forEach(path => {
+            const li = document.createElement('li');
+            li.textContent = path;
+            li.style.padding = '8px 10px';
+            li.style.cursor = 'pointer';
+            li.style.borderBottom = '1px solid var(--border-color)';
+            li.style.fontSize = '0.82rem';
+            li.style.color = 'var(--text-primary)';
+            
+            li.addEventListener('mouseover', () => {
+                li.style.background = 'rgba(74,222,128,0.1)';
+            });
+            li.addEventListener('mouseout', () => {
+                li.style.background = 'transparent';
+            });
+            
+            li.addEventListener('click', () => {
+                if (hiddenFilePathInput) hiddenFilePathInput.value = path;
+                githubSelectedFileName.textContent = path;
+                githubSelectedBadge.style.display = 'flex';
+                githubFilesContainer.style.display = 'none';
+            });
+            githubFilesList.appendChild(li);
+        });
+    }
+
+    if (githubFileSearch) {
+        githubFileSearch.addEventListener('input', () => {
+            const term = githubFileSearch.value.toLowerCase();
+            const filtered = allFetchedFiles.filter(f => f.toLowerCase().includes(term));
+            renderGithubFiles(filtered);
+        });
+    }
+
+    if (btnRemoveGithubFile) {
+        btnRemoveGithubFile.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (hiddenFilePathInput) hiddenFilePathInput.value = '';
+            githubSelectedBadge.style.display = 'none';
+            githubFilesContainer.style.display = 'block';
+        });
+    }
+
     // ── File Upload ──────────────────────────────────────────────
     dropZone.addEventListener('click', () => fileInput.click());
 
@@ -293,32 +400,17 @@ document.addEventListener('DOMContentLoaded', () => {
     tabResults.addEventListener('click', () => {
         tabResults.classList.add('active');
         tabHistory.classList.remove('active');
-        tabGrafana.classList.remove('active');
         resultsPaneEl.style.display = 'flex';
         historyPane.classList.remove('active');
-        grafanaPane.style.display = 'none';
     });
 
     tabHistory.addEventListener('click', async () => {
         tabHistory.classList.add('active');
         tabResults.classList.remove('active');
-        tabGrafana.classList.remove('active');
         resultsPaneEl.style.display = 'none';
         historyPane.classList.add('active');
-        grafanaPane.style.display = 'none';
         await loadHistory();
     });
-
-    if (tabGrafana) {
-        tabGrafana.addEventListener('click', () => {
-            tabGrafana.classList.add('active');
-            tabResults.classList.remove('active');
-            tabHistory.classList.remove('active');
-            resultsPaneEl.style.display = 'none';
-            historyPane.classList.remove('active');
-            grafanaPane.style.display = 'flex';
-        });
-    }
 
     // ── Keyboard Shortcut: Ctrl+Enter ────────────────────────────
     document.addEventListener('keydown', e => {
@@ -508,9 +600,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 report = await res.json();
             } else if (window.mode === 'github') {
                 const repoUrl = repoUrlInput.value.trim();
-                const filePath = filePathInput.value.trim();
-                if (!repoUrl || !filePath) {
-                    alert('Please provide both GitHub Repository URL and File Path.');
+                const filePath = hiddenFilePathInput.value.trim();
+                if (!repoUrl) {
+                    alert('Please provide a GitHub Repository URL.');
+                    return;
+                }
+                if (!filePath) {
+                    alert('Please fetch and select a file to review from the list.');
                     return;
                 }
                 const res = await fetch('/api/github-review', {
@@ -1798,7 +1894,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Not perfectly saving raw code here, but for now we assume backend has it or we can fetch it. 
                 // Let's refetch from github for remediation!
                 const repoUrl = document.getElementById('github-repo-url').value;
-                const filePath = document.getElementById('github-file-path').value;
+                const filePath = document.getElementById('github-file-path-hidden').value;
                 try {
                     const r = await fetch(`https://raw.githubusercontent.com/${new URL(repoUrl).pathname.split('/').slice(1,3).join('/')}/main/${filePath}`);
                     if (r.ok) code = await r.text();
