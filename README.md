@@ -13,11 +13,11 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 
 - **🌙 Dark / Light Theme Toggle**: Full space-themed dark mode with star-field background, floating planet, and proper CSS variable isolation.
 - **🌐 Multi-Language Code Analysis**: Deep syntax/AST support for Python, plus regex-powered heuristic analysis for JavaScript, TypeScript, Java, C++, Go, Rust, C#, PHP, and Ruby.
-- **🔍 Live Auto-Detect (Paste Mode)**: Automatically identifies the language of pasted code and adjusts CodeMirror syntax highlighting dynamically.
+- **🛡️ Admin Dashboard & Global Rules**: Dedicated admin panel for system-wide metrics, live session tracking, and a **Global Rules Engine** (force-inject custom instructions across all user reviews).
 - **📊 Dynamic Analysis Graph**: Interactive Chart.js visualization mapping agent review scores and issue severity, with an expandable full-screen modal. Includes a toggleable **Radar Chart** for Full Code Analysis to visualize multi-dimensional agent performance.
 - **🤖 Nexus Bot (RAG Assistant)**: AI Assistant with pulsing trigger button, TF-IDF + Groq-powered documentation RAG, and full dark-mode support.
 - **📋 Structured Report Accordion**: Agent-by-agent findings table with severity tags, line references, and fix suggestions.
-- **📜 Review History & Memory**: Persistent session memory via Supabase (cloud) or local API fallback.
+- **📜 Detailed Review History & Session Isolation**: Secure session handling via Supabase auth. 1-click restoring of full past review sessions (including code and results) and custom UI modals for rule deletion.
 - **🐙 GitHub File Review**: Automatically fetches a repository's file tree directly from public GitHub repositories for easy point-and-click single-file selection and real-time review.
 - **🛠️ AI Code Remediation Engine**: After a review, select issue categories (Security, Quality, Performance, Docs) and let the AI apply targeted fixes. A built-in diff viewer shows the patched code.
 
@@ -138,6 +138,28 @@ After any review (paste, upload, or GitHub), a **Code Remediation** panel appear
    - One-click **📋 Copy** buttons are available to easily extract the original or fixed code.
 
 > 💡 If no findings exist for a selected category, an inline error message is shown on screen.
+
+---
+
+## 🛡️ Admin Dashboard & Global Rules
+
+The platform includes a dedicated, secure **Admin Dashboard** for system administrators to monitor usage and enforce organization-wide code standards.
+
+1. **Secure Access**: Configured administrators see a special `🛡️ Admin Panel` button upon login.
+2. **Global Metrics**: View the total number of reviews processed across the enterprise, the number of active users, and system health.
+3. **Global Rules Engine**: Admins can enforce custom rules (e.g., *"All Python code MUST have type hints"*). These rules are **injected into every user's session context automatically**, ensuring all AI agents review code against company policy.
+4. **Active Sessions Monitoring**: Track which users are running reviews and monitor the most common recurring technical debt issues across the organization in real-time.
+
+---
+
+## 📜 Detailed Review History & Session Isolation
+
+The platform ensures that user data is securely isolated via **Supabase Authentication**. 
+
+- **Session Isolation**: Each user gets a completely fresh dashboard. Findings, recurring issues, and learned rules do not leak between accounts.
+- **1-Click Past Sessions**: The History pane displays a timeline of **Past Review Sessions**. Each card shows the health score, finding count, filename, and a brief summary.
+- **Full Context Restoration**: Clicking a past session instantly reloads the entire state—the original code is restored in the editor, and the detailed multi-agent report is re-rendered in the results pane.
+- **Custom Learnings**: Users can type `"remember to always..."` in the query box to save personal AI guidelines. A custom UI modal allows users to safely delete these rules or past sessions when no longer needed.
 
 ---
 
