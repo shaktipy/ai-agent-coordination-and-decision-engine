@@ -27,12 +27,7 @@ class MemoryManager:
 
     def _init_long_term(self):
         if not os.path.exists(self.storage_path):
-            initial_data = {
-                "user_preferences": {},
-                "past_reviews_count": 0,
-                "recurring_issues": [],
-                "learnings": []
-            }
+            initial_data = {}
             self._write_long_term(initial_data)
 
     def _read_long_term(self) -> Dict[str, Any]:
@@ -40,19 +35,18 @@ class MemoryManager:
             with open(self.storage_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if not isinstance(data, dict):
-                    data = {}
-                data.setdefault("user_preferences", {})
-                data.setdefault("past_reviews_count", 0)
-                data.setdefault("recurring_issues", [])
-                data.setdefault("learnings", [])
+                    return {}
+                
+                # Check for legacy format
+                if "past_reviews_count" in data and not isinstance(data.get("past_reviews_count"), dict):
+                    # Migrate to default_session
+                    migrated = {"default_session": data}
+                    self._write_long_term(migrated)
+                    return migrated
+                
                 return data
         except Exception:
-            return {
-                "user_preferences": {},
-                "past_reviews_count": 0,
-                "recurring_issues": [],
-                "learnings": []
-            }
+            return {}
 
     def _write_long_term(self, data: Dict[str, Any]):
         try:
@@ -61,18 +55,49 @@ class MemoryManager:
         except Exception as e:
             print(f"Error writing long term memory: {e}")
 
-    def get_long_term_summary(self) -> str:
+    def _get_session_data(self, session_id: str) -> Dict[str, Any]:
         data = self._read_long_term()
+        session_data = data.get(session_id, {})
+        if not isinstance(session_data, dict):
+            session_data = {}
+        session_data.setdefault("user_preferences", {})
+        session_data.setdefault("past_reviews_count", 0)
+        session_data.setdefault("recurring_issues", [])
+        session_data.setdefault("learnings", [])
+        return session_data
+
+    def _write_session_data(self, session_id: str, session_data: Dict[str, Any]):
+        data = self._read_long_term()
+        data[session_id] = session_data
+        self._write_long_term(data)
+
+    def get_long_term_summary(self, session_id: str = "default_session") -> str:
+        data = self._get_session_data(session_id)
+        global_data = self._get_session_data("global_rules")
+
         summary_lines = []
         if data.get("user_preferences"):
             summary_lines.append(f"User Preferences: {json.dumps(data['user_preferences'])}")
         
-        learnings = data.get("learnings", [])
-        if learnings:
+        # Merge global rules with session rules
+        global_learnings = global_data.get("learnings", [])
+        session_learnings = data.get("learnings", [])
+        
+        if global_learnings or session_learnings:
             summary_lines.append("Key Custom Guidelines / Learned Rules (MUST FOLLOW):")
-            for item in learnings:
-                text = item["text"] if isinstance(item, dict) else str(item)
-                summary_lines.append(f"  • {text}")
+            
+            # Print global rules first
+            if global_learnings:
+                summary_lines.append("  [GLOBAL Admin Rules]:")
+                for item in global_learnings:
+                    text = item["text"] if isinstance(item, dict) else str(item)
+                    summary_lines.append(f"    • {text}")
+                    
+            if session_learnings:
+                summary_lines.append("  [User Rules]:")
+                for item in session_learnings:
+                    text = item["text"] if isinstance(item, dict) else str(item)
+                    summary_lines.append(f"    • {text}")
         
         recurring = data.get("recurring_issues", [])
         if recurring:
@@ -90,8 +115,31 @@ class MemoryManager:
         summary_lines.append(f"Total historical reviews conducted: {data.get('past_reviews_count', 0)}")
         return "\n".join(summary_lines)
 
-    def record_review_to_long_term(self, final_report: Any):
-        data = self._read_long_term()
+    def add_global_rule(self, rule_text: str) -> bool:
+        """Add a rule that applies to all users."""
+        data = self._get_session_data("global_rules")
+        learnings = data.get("learnings", [])
+        learnings.append({
+            "text": rule_text.strip(),
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        })
+        data["learnings"] = learnings
+        self._write_session_data("global_rules", data)
+        return True
+
+    def delete_global_rule(self, index: int) -> bool:
+        """Delete a global rule by index."""
+        data = self._get_session_data("global_rules")
+        learnings = data.get("learnings", [])
+        if 0 <= index < len(learnings):
+            learnings.pop(index)
+            data["learnings"] = learnings
+            self._write_session_data("global_rules", data)
+            return True
+        return False
+
+    def record_review_to_long_term(self, final_report: Any, session_id: str = "default_session"):
+        data = self._get_session_data(session_id)
         data["past_reviews_count"] = data.get("past_reviews_count", 0) + 1
         
         existing_issues: List[Dict[str, Any]] = []
@@ -151,9 +199,9 @@ class MemoryManager:
         # Sort recurring issues by occurrences (highest first)
         existing_issues.sort(key=lambda x: x.get("occurrences", 1), reverse=True)
         data["recurring_issues"] = existing_issues[:25]
-        self._write_long_term(data)
+        self._write_session_data(session_id, data)
 
-    def add_learning(self, note: str) -> bool:
+    def add_learning(self, note: str, session_id: str = "default_session") -> bool:
         """Add a clean, meaningful rule/preference to long-term memory."""
         cleaned_note = self._clean_note(note)
         if not cleaned_note:
@@ -165,7 +213,7 @@ class MemoryManager:
             if re.search(pat, lowered):
                 return False
 
-        data = self._read_long_term()
+        data = self._get_session_data(session_id)
         learnings = data.get("learnings", [])
 
         # Standardize learnings format: list of dicts with text and timestamp
@@ -195,21 +243,21 @@ class MemoryManager:
         })
 
         data["learnings"] = normalized_learnings[-20:]
-        self._write_long_term(data)
+        self._write_session_data(session_id, data)
         return True
 
-    def remove_learning(self, index: int) -> bool:
+    def remove_learning(self, index: int, session_id: str = "default_session") -> bool:
         """Remove a specific learning by 0-based index."""
-        data = self._read_long_term()
+        data = self._get_session_data(session_id)
         learnings = data.get("learnings", [])
         if 0 <= index < len(learnings):
             learnings.pop(index)
             data["learnings"] = learnings
-            self._write_long_term(data)
+            self._write_session_data(session_id, data)
             return True
         return False
 
-    def clear_long_term(self):
+    def clear_long_term(self, session_id: str = "default_session"):
         """Reset long-term memory storage."""
         data = {
             "user_preferences": {},
@@ -217,7 +265,7 @@ class MemoryManager:
             "recurring_issues": [],
             "learnings": []
         }
-        self._write_long_term(data)
+        self._write_session_data(session_id, data)
 
     @staticmethod
     def _clean_note(raw_note: str) -> str:
@@ -264,8 +312,97 @@ class MemoryManager:
         if session_id in self.short_term_db:
             del self.short_term_db[session_id]
 
-    def get_full_long_term(self) -> Dict[str, Any]:
-        """Return the entire long-term memory dict for the history API."""
-        return self._read_long_term()
+    def get_full_long_term(self, session_id: str = "default_session") -> Dict[str, Any]:
+        """Return the long-term memory dict for the session."""
+        return self._get_session_data(session_id)
 
+    def get_global_metrics(self) -> Dict[str, Any]:
+        """Return aggregated metrics across all sessions."""
+        data = self._read_long_term()
+        total_reviews = 0
+        total_issues = 0
+        total_learnings = 0
+        for session_id, session_data in data.items():
+            if isinstance(session_data, dict):
+                total_reviews += session_data.get("past_reviews_count", 0)
+                total_issues += len(session_data.get("recurring_issues", []))
+                total_learnings += len(session_data.get("learnings", []))
+        return {
+            "past_reviews_count": total_reviews,
+            "recurring_issues_count": total_issues,
+            "learned_rules_count": total_learnings
+        }
+
+    # ── Review History Methods ────────────────────────────────────────
+
+    def save_review_to_history(self, session_id: str, code: str, filename: str, final_report: Any) -> None:
+        """Persist a full review record (code + report) to session history."""
+        data = self._get_session_data(session_id)
+        history: List[Dict[str, Any]] = data.get("review_history", [])
+
+        # Serialize Pydantic report to plain dict
+        try:
+            report_dict = final_report.model_dump(mode="json")
+        except AttributeError:
+            try:
+                report_dict = final_report.dict()
+            except Exception:
+                report_dict = {}
+
+        # Truncate code to max 15k chars to keep file size sane
+        MAX_CODE = 15_000
+        stored_code = code if len(code) <= MAX_CODE else code[:MAX_CODE] + "\n... (truncated)"
+
+        entry = {
+            "review_id": report_dict.get("report_id", ""),
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "filename": filename or "snippet",
+            "code": stored_code,
+            "overall_score": report_dict.get("overall_score", 0),
+            "executive_summary": report_dict.get("executive_summary", ""),
+            "report": report_dict,
+        }
+
+        # Insert newest first, keep last 30
+        history.insert(0, entry)
+        data["review_history"] = history[:30]
+        self._write_session_data(session_id, data)
+
+    def get_review_history(self, session_id: str) -> List[Dict[str, Any]]:
+        """Return summary list (no code/full-report) for the history panel."""
+        data = self._get_session_data(session_id)
+        history = data.get("review_history", [])
+        return [
+            {
+                "review_id": r.get("review_id", ""),
+                "timestamp": r.get("timestamp", ""),
+                "filename": r.get("filename", ""),
+                "overall_score": r.get("overall_score", 0),
+                "executive_summary": r.get("executive_summary", ""),
+                "findings_count": sum(
+                    len(rep.get("findings", []))
+                    for rep in r.get("report", {}).get("reports", [])
+                ),
+            }
+            for r in history
+        ]
+
+    def get_review_detail(self, session_id: str, review_id: str) -> Optional[Dict[str, Any]]:
+        """Return the full review record including code and report for a given review_id."""
+        data = self._get_session_data(session_id)
+        for r in data.get("review_history", []):
+            if r.get("review_id") == review_id:
+                return r
+        return None
+
+    def delete_review_from_history(self, session_id: str, review_id: str) -> bool:
+        """Remove a specific review from history by review_id."""
+        data = self._get_session_data(session_id)
+        history = data.get("review_history", [])
+        new_history = [r for r in history if r.get("review_id") != review_id]
+        if len(new_history) == len(history):
+            return False
+        data["review_history"] = new_history
+        self._write_session_data(session_id, data)
+        return True
 
