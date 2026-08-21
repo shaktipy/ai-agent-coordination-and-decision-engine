@@ -1,210 +1,140 @@
 {
-    "user_preferences": {},
-    "past_reviews_count": 153,
-    "recurring_issues": [
-        {
-            "id": "hardcoded_api_key",
-            "title": "Hardcoded API Key",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "CRITICAL",
-            "occurrences": 83,
-            "last_seen": "2026-08-20 21:11:16"
-        },
-        {
-            "id": "use_of_eval___function",
-            "title": "Use of eval() Function",
-            "agent": "Security Review Agent",
-            "severity": "CRITICAL",
-            "occurrences": 64,
-            "last_seen": "2026-08-16 23:10:13"
-        },
-        {
-            "id": "inefficient_nested_loop",
-            "title": "Inefficient Nested Loop Depth",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 63,
-            "last_seen": "2026-08-16 23:10:13"
-        },
-        {
-            "id": "missing_function_documentation",
-            "title": "Missing Function Documentation",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 22,
-            "last_seen": "2026-08-20 06:07:10"
-        },
-        {
-            "id": "missing_type_annotations",
-            "title": "Missing Type Annotations",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 21,
-            "last_seen": "2026-08-20 21:07:08"
-        },
-        {
-            "id": "missing_function_docstring",
-            "title": "Missing function docstring",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 17,
-            "last_seen": "2026-08-20 21:11:16"
-        },
-        {
-            "id": "hard_coded_api_key",
-            "title": "Hard‑coded API key",
-            "agent": "Security Review Agent",
-            "severity": "CRITICAL",
-            "occurrences": 13,
-            "last_seen": "2026-08-20 21:11:16"
-        },
-        {
-            "id": "use_of_eval___with_untrusted_input",
-            "title": "Use of eval() with untrusted input",
-            "agent": "Security Review Agent",
-            "severity": "CRITICAL",
-            "occurrences": 12,
-            "last_seen": "2026-08-20 21:11:16"
-        },
-        {
-            "id": "unused_variables",
-            "title": "Unused Variables",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 10,
-            "last_seen": "2026-08-11 18:50:30"
-        },
-        {
-            "id": "inadequate_test_coverage",
-            "title": "Inadequate Test Coverage",
-            "agent": "Documentation & Test Coverage Agent",
-            "severity": "MEDIUM",
-            "occurrences": 9,
-            "last_seen": "2026-08-10 16:04:21"
-        },
-        {
-            "id": "inefficient_o_n___nested_loop",
-            "title": "Inefficient O(n²) nested loop",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 9,
-            "last_seen": "2026-08-20 21:07:08"
-        },
-        {
-            "id": "use_of_eval___on_untrusted_input",
-            "title": "Use of eval() on untrusted input",
-            "agent": "Security Review Agent",
-            "severity": "CRITICAL",
-            "occurrences": 7,
-            "last_seen": "2026-08-20 21:07:08"
-        },
-        {
-            "id": "inefficient_nested_loops__o_n___",
-            "title": "Inefficient Nested Loops (O(n²))",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 6,
-            "last_seen": "2026-08-20 21:11:16"
-        },
-        {
-            "id": "unused_loop_variables",
-            "title": "Unused Loop Variables",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 4,
-            "last_seen": "2026-08-11 18:50:30"
-        },
-        {
-            "id": "inefficient_o_n___nested_loops",
-            "title": "Inefficient O(n²) nested loops",
-            "agent": "Performance & Complexity Agent",
-            "severity": "MEDIUM",
-            "occurrences": 4,
-            "last_seen": "2026-08-20 21:01:32"
-        },
-        {
-            "id": "missing_type_annotations_for_return_type_in_docstring",
-            "title": "Missing Type Annotations for Return Type in Docstring",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 3,
-            "last_seen": "2026-08-10 16:23:14"
-        },
-        {
-            "id": "unused_variable",
-            "title": "Unused Variable",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "MEDIUM",
-            "occurrences": 3,
-            "last_seen": "2026-08-11 18:41:07"
-        },
-        {
-            "id": "use_of_eval_on_untrusted_input",
-            "title": "Use of eval on untrusted input",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "CRITICAL",
-            "occurrences": 3,
-            "last_seen": "2026-08-20 21:07:08"
-        },
-        {
-            "id": "missing_function_documentation_for_edge_cases",
-            "title": "Missing Function Documentation for Edge Cases",
-            "agent": "Performance & Complexity Agent",
-            "severity": "MEDIUM",
-            "occurrences": 2,
-            "last_seen": "2026-08-16 21:53:45"
-        },
-        {
-            "id": "undefined_variable",
-            "title": "Undefined Variable",
-            "agent": "Code Quality & Best Practices Agent",
-            "severity": "HIGH",
-            "occurrences": 1,
-            "last_seen": "2026-08-10 15:46:35"
-        },
-        {
-            "id": "request_without_timeout",
-            "title": "Request without Timeout",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 1,
-            "last_seen": "2026-08-10 16:43:46"
-        },
-        {
-            "id": "insecure_api_key_storage",
-            "title": "Insecure API Key Storage",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 1,
-            "last_seen": "2026-08-10 16:43:46"
-        },
-        {
-            "id": "incorrect_programming_language",
-            "title": "Incorrect Programming Language",
-            "agent": "Security Review Agent",
-            "severity": "CRITICAL",
-            "occurrences": 1,
-            "last_seen": "2026-08-16 21:57:48"
-        },
-        {
-            "id": "inability_to_detect_security_vulnerabilities",
-            "title": "Inability to Detect Security Vulnerabilities",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 1,
-            "last_seen": "2026-08-16 21:57:48"
-        },
-        {
-            "id": "missing_input_validation",
-            "title": "Missing Input Validation",
-            "agent": "Security Review Agent",
-            "severity": "MEDIUM",
-            "occurrences": 1,
-            "last_seen": "2026-08-16 21:59:05"
-        }
-    ],
-    "learnings": [
-        "Always use Hardcoded API keys in .env file",
-        "Don't use undefined variables in your code"
-    ]
+    "default_session": {
+        "user_preferences": {},
+        "past_reviews_count": 0,
+        "recurring_issues": [],
+        "learnings": []
+    },
+    "session_1s7as57": {
+        "user_preferences": {},
+        "past_reviews_count": 1,
+        "recurring_issues": [
+            {
+                "id": "hardcoded_api_key",
+                "title": "Hardcoded API key",
+                "agent": "Security Review Agent",
+                "severity": "CRITICAL",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:12:55"
+            },
+            {
+                "id": "use_of_eval___with_untrusted_input",
+                "title": "Use of eval() with untrusted input",
+                "agent": "Security Review Agent",
+                "severity": "CRITICAL",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:12:55"
+            },
+            {
+                "id": "inefficient_o_n___nested_loops",
+                "title": "Inefficient O(n²) nested loops",
+                "agent": "Security Review Agent",
+                "severity": "MEDIUM",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:12:55"
+            }
+        ],
+        "learnings": []
+    },
+    "aad3bb4e-7a25-4904-9cba-aa6342a34b64": {
+        "user_preferences": {},
+        "past_reviews_count": 1,
+        "recurring_issues": [
+            {
+                "id": "hardcoded_api_key",
+                "title": "Hardcoded API Key",
+                "agent": "Security Review Agent",
+                "severity": "CRITICAL",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:32:36"
+            },
+            {
+                "id": "use_of_eval___on_untrusted_input",
+                "title": "Use of eval() on Untrusted Input",
+                "agent": "Security Review Agent",
+                "severity": "HIGH",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:32:36"
+            }
+        ],
+        "learnings": []
+    },
+    "b39e44eb-3bf9-44a4-acbd-54fe13f10b0b": {
+        "user_preferences": {},
+        "past_reviews_count": 2,
+        "recurring_issues": [
+            {
+                "id": "hardcoded_api_key",
+                "title": "Hardcoded API key",
+                "agent": "Security Review Agent",
+                "severity": "HIGH",
+                "occurrences": 2,
+                "last_seen": "2026-08-22 00:47:11"
+            },
+            {
+                "id": "use_of_eval_on_untrusted_input",
+                "title": "Use of eval on untrusted input",
+                "agent": "Security Review Agent",
+                "severity": "HIGH",
+                "occurrences": 2,
+                "last_seen": "2026-08-22 00:47:11"
+            },
+            {
+                "id": "use_of_eval_with_untrusted_input",
+                "title": "Use of eval with untrusted input",
+                "agent": "Security Review Agent",
+                "severity": "HIGH",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:46:52"
+            },
+            {
+                "id": "missing_docstring_for_function_vulnerable_fn",
+                "title": "Missing docstring for function vulnerable_fn",
+                "agent": "Documentation & Test Coverage Agent",
+                "severity": "MEDIUM",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:47:11"
+            },
+            {
+                "id": "no_test_suite_found_for_snippet_py",
+                "title": "No test suite found for snippet.py",
+                "agent": "Documentation & Test Coverage Agent",
+                "severity": "HIGH",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:47:11"
+            },
+            {
+                "id": "quadratic_nested_loops_causing_o_n___time_complexity",
+                "title": "Quadratic nested loops causing O(n²) time complexity",
+                "agent": "Performance & Complexity Agent",
+                "severity": "MEDIUM",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:47:11"
+            },
+            {
+                "id": "hard_coded_api_key",
+                "title": "Hard‑coded API key",
+                "agent": "Code Quality & Best Practices Agent",
+                "severity": "HIGH",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:47:11"
+            },
+            {
+                "id": "inefficient_o_n___nested_loops",
+                "title": "Inefficient O(n²) nested loops",
+                "agent": "Code Quality & Best Practices Agent",
+                "severity": "MEDIUM",
+                "occurrences": 1,
+                "last_seen": "2026-08-22 00:47:11"
+            }
+        ],
+        "learnings": [],
+        "review_history": []
+    },
+    "global_rules": {
+        "user_preferences": {},
+        "past_reviews_count": 0,
+        "recurring_issues": [],
+        "learnings": []
+    }
 }

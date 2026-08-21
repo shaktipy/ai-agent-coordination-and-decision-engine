@@ -1226,6 +1226,113 @@ body.dark-mode .findings-table tr:hover td { background: rgba(74, 144, 226, 0.12
     background: var(--text-muted);
 }
 
+/* ── Review Session Cards ──────────────────────────────── */
+.review-session-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    margin-bottom: 8px;
+}
+
+.review-session-card:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(74,222,128,0.12);
+    transform: translateY(-1px);
+}
+
+.rsc-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.rsc-score {
+    min-width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.rsc-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.rsc-filename {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rsc-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+}
+
+.rsc-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+}
+
+.rsc-findings, .rsc-time {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.rsc-summary {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.rsc-delete-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    opacity: 0.4;
+    transition: opacity 0.15s;
+    padding: 4px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.rsc-delete-btn:hover {
+    opacity: 1;
+    background: rgba(239,68,68,0.12);
+}
+
+#hist-past-reviews-list {
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+#hist-past-reviews-list::-webkit-scrollbar { width: 5px; }
+#hist-past-reviews-list::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 4px; }
+#hist-past-reviews-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
 
 .history-list li {
     font-size: 0.85rem;
