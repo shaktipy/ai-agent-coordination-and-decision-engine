@@ -1,19 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nexus Code Reviewer — Enterprise Workflow Platform</title>
-    <meta name="description" content="AI-powered enterprise workflow platform with decision automation for security, performance, quality, and documentation analysis. Built with LangChain, Groq, and FastAPI.">
+    <meta name="description"
+        content="AI-powered enterprise workflow platform with decision automation for security, performance, quality, and documentation analysis. Built with LangChain, Groq, and FastAPI.">
     <meta property="og:title" content="Nexus Code Reviewer — Enterprise Workflow Platform">
-    <meta property="og:description" content="AI multi-agent code review: security, performance, quality, and docs analysis in one click.">
+    <meta property="og:description"
+        content="AI multi-agent code review: security, performance, quality, and docs analysis in one click.">
     <meta property="og:type" content="website">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/darcula.min.css">
     <link rel="stylesheet" href="style.css?v=4.0">
 
 </head>
+
 <body>
     <!-- Space theme floating planet background -->
     <div class="planet-float"></div>
@@ -25,7 +31,7 @@
                 <div class="logo-icon">⚡</div>
                 <span class="gradient-text">Nexus</span> Code Reviewer
             </div>
-            
+
             <!-- Tab headers for Sign In / Sign Up -->
             <div class="auth-tabs">
                 <button id="tab-login" class="auth-tab-btn active">Sign In</button>
@@ -78,10 +84,18 @@
             <div class="header-right">
                 <div class="subtitle">Enterprise Workflow Platform · Infosys Springboard 7.0</div>
                 <div class="header-actions" style="display: flex; gap: 8px; align-items: center; margin-top: 4px;">
-                    <button id="btn-theme-toggle" class="btn-secondary" style="padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600;" title="Toggle Dark/Light Mode">
+                    <button id="btn-theme-toggle" class="btn-secondary"
+                        style="padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600;"
+                        title="Toggle Dark/Light Mode">
                         🌙 Dark
                     </button>
-                    <button id="btn-sign-out" class="btn-secondary" style="padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600;">
+                    <button id="btn-admin-panel" class="btn-secondary"
+                        style="display:none; padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600; border-color: var(--orange); color: var(--orange);"
+                        title="Go to Admin Dashboard">
+                        🛡️ Admin Panel
+                    </button>
+                    <button id="btn-sign-out" class="btn-secondary"
+                        style="padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600;">
                         🚪 Sign Out
                     </button>
                     <div class="status-badge">
@@ -136,11 +150,14 @@
                     <div id="upload-area" class="tab-pane">
                         <div class="upload-zone" id="drop-zone">
                             <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                             </svg>
                             <p>Drag &amp; drop any source file, or <span class="highlight">browse</span></p>
-                            <p style="font-size:0.75rem; color: var(--text-secondary); margin-top: 4px;">.py · .js · .ts · .java · .go · .rs · .cpp · .c · .cs · .php · .rb</p>
-                            <input type="file" id="file-input" accept=".py,.txt,.js,.ts,.java,.cs,.go,.rb,.rs,.cpp,.c,.php" style="display:none">
+                            <p style="font-size:0.75rem; color: var(--text-secondary); margin-top: 4px;">.py · .js · .ts
+                                · .java · .go · .rs · .cpp · .c · .cs · .php · .rb</p>
+                            <input type="file" id="file-input"
+                                accept=".py,.txt,.js,.ts,.java,.cs,.go,.rb,.rs,.cpp,.c,.php" style="display:none">
                             <div id="file-info" class="file-info" style="display:none">
                                 <span class="file-name">filename.py</span>
                                 <button id="btn-remove-file" class="btn-icon" title="Remove file">✕</button>
@@ -149,27 +166,40 @@
                     </div>
                     <!-- GitHub mode -->
                     <div id="github-area" class="tab-pane" style="display: none;">
-                        <div class="github-form" style="padding: 15px; border: 1px dashed var(--border-color); border-radius: 8px;">
-                            <p style="margin-bottom: 12px; color: var(--text-secondary); font-size: 0.9rem;">Review a file directly from any public GitHub repository.</p>
+                        <div class="github-form"
+                            style="padding: 15px; border: 1px dashed var(--border-color); border-radius: 8px;">
+                            <p style="margin-bottom: 12px; color: var(--text-secondary); font-size: 0.9rem;">Review a
+                                file directly from any public GitHub repository.</p>
 
                             <div class="form-group" style="margin-bottom: 10px;">
-                                <label for="github-repo-url" style="display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-secondary);">Repository URL</label>
-                                <input type="text" id="github-repo-url" class="input-field" placeholder="e.g. https://github.com/shaktipy/repo" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
+                                <label for="github-repo-url"
+                                    style="display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-secondary);">Repository
+                                    URL</label>
+                                <input type="text" id="github-repo-url" class="input-field"
+                                    placeholder="e.g. https://github.com/shaktipy/repo"
+                                    style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);">
                             </div>
 
                             <!-- File Fetch Status -->
-                            <div id="github-fetch-status" style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; min-height: 18px;"></div>
+                            <div id="github-fetch-status"
+                                style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; min-height: 18px;">
+                            </div>
 
                             <!-- Selected file badge -->
-                            <div id="github-selected-file" style="display:none; align-items: center; justify-content: space-between; font-size: 0.82rem; color: #4ade80; background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.25); border-radius: 6px; padding: 5px 10px; margin-bottom: 8px; word-break: break-all;">
+                            <div id="github-selected-file"
+                                style="display:none; align-items: center; justify-content: space-between; font-size: 0.82rem; color: #4ade80; background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.25); border-radius: 6px; padding: 5px 10px; margin-bottom: 8px; word-break: break-all;">
                                 <span>📄 <span id="github-selected-file-name"></span></span>
-                                <button id="btn-remove-github-file" class="btn-icon" title="Remove selection" style="color: #4ade80; background: transparent; border: none; cursor: pointer; font-size: 1rem; padding: 0 5px;">✕</button>
+                                <button id="btn-remove-github-file" class="btn-icon" title="Remove selection"
+                                    style="color: #4ade80; background: transparent; border: none; cursor: pointer; font-size: 1rem; padding: 0 5px;">✕</button>
                             </div>
 
                             <!-- File search + scrollable list -->
                             <div id="github-files-container" style="display:none;">
-                                <input type="text" id="github-file-search" placeholder="🔍 Filter files..." style="width: 100%; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font-size: 0.82rem; margin-bottom: 6px; box-sizing: border-box;">
-                                <ul id="github-files-list" style="list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card);"></ul>
+                                <input type="text" id="github-file-search" placeholder="🔍 Filter files..."
+                                    style="width: 100%; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font-size: 0.82rem; margin-bottom: 6px; box-sizing: border-box;">
+                                <ul id="github-files-list"
+                                    style="list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card);">
+                                </ul>
                             </div>
 
                             <!-- Hidden selected path -->
@@ -183,10 +213,8 @@
                     <div class="review-config-label">
                         💬 Review Instructions / Query
                     </div>
-                    <textarea
-                        id="chat-input"
-                        placeholder="e.g. Focus on security vulnerabilities and hardcoded secrets…"
-                    ></textarea>
+                    <textarea id="chat-input"
+                        placeholder="e.g. Focus on security vulnerabilities and hardcoded secrets…"></textarea>
 
                     <!-- Agent progress tracker (hidden until running) -->
                     <div class="agent-progress" id="agent-progress">
@@ -233,10 +261,12 @@
                     <!-- Empty state -->
                     <div class="empty-state" id="empty-state">
                         <svg class="empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                         <h3>No Report Yet</h3>
-                        <p>Paste or upload your source code (Python, JS, TS, Java, Go, C/C++, Rust, C#, PHP, Ruby), add optional instructions, and click Analyse to get a full AI-powered review.</p>
+                        <p>Paste or upload your source code (Python, JS, TS, Java, Go, C/C++, Rust, C#, PHP, Ruby), add
+                            optional instructions, and click Analyse to get a full AI-powered review.</p>
                     </div>
 
                     <!-- Skeleton loader (shown while analysing) -->
@@ -259,8 +289,9 @@
                                     <span id="graph-status-badge" class="graph-status-badge">HEALTHY</span>
                                 </div>
                                 <button id="btn-expand-graph" class="btn-expand-graph" title="Expand Graph View">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                                     </svg>
                                     <span>Expand Graph</span>
                                 </button>
@@ -270,8 +301,10 @@
                                 <div class="score-summary-box">
                                     <div class="score-ring">
                                         <svg class="progress-ring" width="110" height="110">
-                                            <circle class="progress-ring__circle-bg" stroke-width="8" fill="transparent" r="47" cx="55" cy="55"/>
-                                            <circle class="progress-ring__circle" stroke="#10B981" stroke-width="8" fill="transparent" r="47" cx="55" cy="55"/>
+                                            <circle class="progress-ring__circle-bg" stroke-width="8" fill="transparent"
+                                                r="47" cx="55" cy="55" />
+                                            <circle class="progress-ring__circle" stroke="#10B981" stroke-width="8"
+                                                fill="transparent" r="47" cx="55" cy="55" />
                                         </svg>
                                         <div class="score-val" id="score-val">—</div>
                                     </div>
@@ -304,23 +337,42 @@
                         </div>
 
                         <!-- Remediation Section -->
-                        <div class="remediation-section" id="remediation-section" style="display: none; margin-top: 20px; padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card);">
+                        <div class="remediation-section" id="remediation-section"
+                            style="display: none; margin-top: 20px; padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card);">
                             <h3>🛠️ Code Remediation</h3>
-                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">Select categories to automatically apply fixes based on findings.</p>
-                            <div class="remediation-controls" style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px; flex-wrap: wrap;">
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-security" value="security"> Security</label>
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-quality" value="quality"> Quality</label>
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-performance" value="performance"> Performance</label>
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input type="checkbox" id="fix-cat-docs" value="docs_tests"> Docs</label>
-                                <button id="btn-apply-fixes" class="btn-primary" style="padding: 6px 16px; font-size: 0.85rem; margin-left: auto;">Generate Fixes</button>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px;">Select
+                                categories to automatically apply fixes based on findings.</p>
+                            <div class="remediation-controls"
+                                style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px; flex-wrap: wrap;">
+                                <label
+                                    style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input
+                                        type="checkbox" id="fix-cat-security" value="security"> Security</label>
+                                <label
+                                    style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input
+                                        type="checkbox" id="fix-cat-quality" value="quality"> Quality</label>
+                                <label
+                                    style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input
+                                        type="checkbox" id="fix-cat-performance" value="performance">
+                                    Performance</label>
+                                <label
+                                    style="display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-primary);"><input
+                                        type="checkbox" id="fix-cat-docs" value="docs_tests"> Docs</label>
+                                <button id="btn-apply-fixes" class="btn-primary"
+                                    style="padding: 6px 16px; font-size: 0.85rem; margin-left: auto;">Generate
+                                    Fixes</button>
                             </div>
-                            <div id="remediation-loader" class="loader" style="display: none; border-color: var(--primary-color) transparent transparent transparent; margin: 0 auto;"></div>
-                            
-                            <div id="remediation-error" style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 10px; font-size: 0.85rem;"></div>
-                            
+                            <div id="remediation-loader" class="loader"
+                                style="display: none; border-color: var(--primary-color) transparent transparent transparent; margin: 0 auto;">
+                            </div>
+
+                            <div id="remediation-error"
+                                style="display: none; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 10px; font-size: 0.85rem;">
+                            </div>
+
                             <!-- Split-Screen Diff Viewer -->
                             <div id="diff-viewer" style="display: none; margin-top: 15px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <div
+                                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                                     <h4 style="color: var(--text-primary); margin: 0;">Proposed Fixes (Split Diff)</h4>
                                     <div style="display: flex; gap: 12px; font-size: 0.75rem;">
                                         <span style="color: #f87171;">■ Removed</span>
@@ -328,24 +380,32 @@
                                         <span style="color: #94a3b8;">■ Unchanged</span>
                                     </div>
                                 </div>
-                                <div id="diff-output" style="display: flex; border: 1px solid #333; border-radius: 6px; overflow: hidden; max-height: 500px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6; flex-direction: column;">
+                                <div id="diff-output"
+                                    style="display: flex; border: 1px solid #333; border-radius: 6px; overflow: hidden; max-height: 500px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6; flex-direction: column;">
                                     <!-- Headers Row -->
                                     <div style="display: flex; flex-shrink: 0; border-bottom: 1px solid #333;">
                                         <!-- Left Header -->
-                                        <div style="flex: 1; padding: 8px 12px; background: rgba(248, 113, 113, 0.18); color: #f87171; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; border-right: 1px solid #333; display: flex; justify-content: space-between; align-items: center;">
+                                        <div
+                                            style="flex: 1; padding: 8px 12px; background: rgba(248, 113, 113, 0.18); color: #f87171; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; border-right: 1px solid #333; display: flex; justify-content: space-between; align-items: center;">
                                             <span>🔴 Original Code</span>
-                                            <button id="btn-copy-original" title="Copy Original Code" style="background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4); color: #f87171; font-size: 0.65rem; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">📋 Copy</button>
+                                            <button id="btn-copy-original" title="Copy Original Code"
+                                                style="background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.4); color: #f87171; font-size: 0.65rem; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">📋
+                                                Copy</button>
                                         </div>
                                         <!-- Right Header -->
-                                        <div style="flex: 1; padding: 8px 12px; background: rgba(74, 222, 128, 0.12); color: #4ade80; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; display: flex; justify-content: space-between; align-items: center;">
+                                        <div
+                                            style="flex: 1; padding: 8px 12px; background: rgba(74, 222, 128, 0.12); color: #4ade80; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; display: flex; justify-content: space-between; align-items: center;">
                                             <span>🟢 Fixed Code</span>
-                                            <button id="btn-copy-fixed" title="Copy Fixed Code" style="background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.4); color: #4ade80; font-size: 0.65rem; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">📋 Copy</button>
+                                            <button id="btn-copy-fixed" title="Copy Fixed Code"
+                                                style="background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.4); color: #4ade80; font-size: 0.65rem; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-weight: 600;">📋
+                                                Copy</button>
                                         </div>
                                     </div>
                                     <!-- Scrollable Content Row -->
                                     <div style="display: flex; flex: 1; overflow: hidden;">
                                         <!-- Left: Original -->
-                                        <div id="diff-left" style="flex: 1; overflow-y: auto; background: #1a1a2e; border-right: 1px solid #333;">
+                                        <div id="diff-left"
+                                            style="flex: 1; overflow-y: auto; background: #1a1a2e; border-right: 1px solid #333;">
                                             <div id="diff-left-content" style="padding: 0;"></div>
                                         </div>
                                         <!-- Right: Fixed -->
@@ -387,6 +447,14 @@
                         </div>
                     </div>
 
+                    <!-- Past Review Sessions (new) -->
+                    <div class="history-section" id="hist-past-reviews-section">
+                        <h4>🕘 Past Review Sessions</h4>
+                        <div id="hist-past-reviews-list">
+                            <div class="history-empty">No past sessions yet — run your first analysis!</div>
+                        </div>
+                    </div>
+
                     <div class="history-section">
                         <h4>⚠️ Recurring Issues</h4>
                         <ul class="history-list" id="hist-issues-list">
@@ -417,8 +485,10 @@
             <div class="nexus-tooltip-badge">
                 <span>Ask anything</span>
                 <span class="nexus-sparkle">✨</span>
+
             </div>
-            <button id="nexus-trigger-btn" class="nexus-trigger-btn" title="Open Nexus Assistant" aria-label="Open Nexus Bot Assistant">
+            <button id="nexus-trigger-btn" class="nexus-trigger-btn" title="Open Nexus Assistant"
+                aria-label="Open Nexus Bot Assistant">
                 <div class="nexus-avatar-glow"></div>
                 <div class="nexus-avatar-icon">🤖</div>
                 <span class="nexus-status-indicator"></span>
@@ -453,24 +523,31 @@
                     <div class="nexus-msg-avatar">🤖</div>
                     <div class="nexus-msg-bubble">
                         <p><strong>Hi! I'm Nexus Bot 🤖✨</strong></p>
-                        <p>I can provide you with detailed information about all the <strong>Tools</strong> and <strong>Reviewer Agents</strong> on this platform. Feel free to ask me about any tool's features, parameters, inputs, or risk scores!</p>
+                        <p>I can provide you with detailed information about all the <strong>Tools</strong> and
+                            <strong>Reviewer Agents</strong> on this platform. Feel free to ask me about any tool's
+                            features, parameters, inputs, or risk scores!</p>
                     </div>
                 </div>
 
                 <!-- Suggestions list -->
                 <div class="nexus-suggestions-title">💡 Quick Questions:</div>
                 <div id="nexus-suggestions" class="nexus-suggestions">
-                    <button class="nexus-chip" onclick="nexusQuickAsk('What tools are in the Security module?')">🔒 Security Tools</button>
-                    <button class="nexus-chip" onclick="nexusQuickAsk('How does Bandit Security Scanner work?')">🛡️ Bandit Scanner</button>
-                    <button class="nexus-chip" onclick="nexusQuickAsk('What is Radon Cyclomatic Complexity?')">⚡ Radon Complexity</button>
-                    <button class="nexus-chip" onclick="nexusQuickAsk('Explain the Multi-Agent Aggregator Engine')">⚙️ Decision Engine</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('What tools are in the Security module?')">🔒
+                        Security Tools</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('How does Bandit Security Scanner work?')">🛡️
+                        Bandit Scanner</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('What is Radon Cyclomatic Complexity?')">⚡ Radon
+                        Complexity</button>
+                    <button class="nexus-chip" onclick="nexusQuickAsk('Explain the Multi-Agent Aggregator Engine')">⚙️
+                        Decision Engine</button>
                 </div>
             </div>
 
             <!-- Footer / Input Box -->
             <div class="nexus-footer">
                 <div class="nexus-input-wrapper">
-                    <textarea id="nexus-input" class="nexus-input" placeholder="Ask about tools, parameters, scores..." rows="1"></textarea>
+                    <textarea id="nexus-input" class="nexus-input" placeholder="Ask about tools, parameters, scores..."
+                        rows="1"></textarea>
                     <button id="nexus-send-btn" class="nexus-send-btn" title="Send Message">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
@@ -500,8 +577,10 @@
                 <div class="modal-score-banner" id="modal-score-banner">
                     <div class="modal-score-gauge">
                         <svg width="140" height="140" viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="50" class="progress-ring__circle-bg" stroke-width="10" fill="none"/>
-                            <circle id="modal-gauge-circle" cx="60" cy="60" r="50" class="progress-ring__circle" stroke="#10B981" stroke-width="10" fill="none"/>
+                            <circle cx="60" cy="60" r="50" class="progress-ring__circle-bg" stroke-width="10"
+                                fill="none" />
+                            <circle id="modal-gauge-circle" cx="60" cy="60" r="50" class="progress-ring__circle"
+                                stroke="#10B981" stroke-width="10" fill="none" />
                         </svg>
                         <div class="modal-gauge-val" id="modal-score-val">0</div>
                     </div>
@@ -514,11 +593,14 @@
 
                 <div class="modal-graph-grid">
                     <div class="modal-graph-box" style="grid-column: span 2;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                             <h4 style="margin: 0;">📈 Visual Factor & Risk Analysis Chart</h4>
                             <div class="graph-toggle-btns" id="graph-toggle-container" style="display: flex; gap: 5px;">
-                                <button id="btn-show-bar" class="btn-secondary" style="padding: 2px 8px; font-size: 0.75rem; background: var(--primary-color); border-color: var(--primary-color); color: white;">Bar</button>
-                                <button id="btn-show-radar" class="btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;">Radar</button>
+                                <button id="btn-show-bar" class="btn-secondary"
+                                    style="padding: 2px 8px; font-size: 0.75rem; background: var(--primary-color); border-color: var(--primary-color); color: white;">Bar</button>
+                                <button id="btn-show-radar" class="btn-secondary"
+                                    style="padding: 2px 8px; font-size: 0.75rem;">Radar</button>
                             </div>
                         </div>
                         <div style="position: relative; height: 260px; width: 100%;">
@@ -557,6 +639,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ruby/ruby.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
-    <script src="app.js?v=7.10"></script>
+    <script src="app.js?v=8.0"></script>
 </body>
+
 </html>

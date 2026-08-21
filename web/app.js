@@ -644,6 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const rememberNote = extractRememberNote(query);
                     if (rememberNote) {
                         await supabaseClient.from('nexus_learnings').insert([{
+                            session_id: sessionId,
                             note: rememberNote,
                             created_at: new Date().toISOString()
                         }]);
@@ -1178,12 +1179,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const issuesList = document.getElementById('hist-issues-list');
         const learnsList = document.getElementById('hist-learnings-list');
 
+        // ── Load Past Review Sessions ────────────────────────────
+        await loadPastReviews();
+
         if (supabaseClient) {
             try {
                 // Fetch reviews from Supabase
                 const { data: reviews, error: rErr } = await supabaseClient
                     .from('nexus_reviews')
                     .select('*')
+                    .eq('session_id', sessionId)
                     .order('created_at', { ascending: false });
 
                 if (rErr) throw rErr;
@@ -1192,6 +1197,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const { data: learnings, error: lErr } = await supabaseClient
                     .from('nexus_learnings')
                     .select('*')
+                    .eq('session_id', sessionId)
                     .order('created_at', { ascending: false });
 
                 if (lErr) throw lErr;
@@ -1244,7 +1250,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const res = await fetch('/api/history?t=' + Date.now());
+            const res = await fetch('/api/history?session_id=' + encodeURIComponent(sessionId) + '&t=' + Date.now());
             if (!res.ok) throw new Error('Failed to fetch history');
             const data = await res.json();
 
@@ -1271,6 +1277,155 @@ document.addEventListener('DOMContentLoaded', () => {
             issuesList.innerHTML = `<div class="history-empty" style="color:var(--red)">Could not load history: ${e.message}</div>`;
         }
     }
+
+    // ── Past Review Sessions ─────────────────────────────────────
+    async function loadPastReviews() {
+        const container = document.getElementById('hist-past-reviews-section');
+        if (!container) return;
+        const listEl = document.getElementById('hist-past-reviews-list');
+        if (!listEl) return;
+
+        listEl.innerHTML = '<div class="history-empty" style="opacity:0.6">Loading sessions…</div>';
+
+        try {
+            const res = await fetch('/api/reviews?session_id=' + encodeURIComponent(sessionId) + '&t=' + Date.now());
+            if (!res.ok) throw new Error('Failed to fetch');
+            const reviews = await res.json();
+
+            if (!reviews.length) {
+                listEl.innerHTML = '<div class="history-empty">No past sessions yet — run your first analysis!</div>';
+                return;
+            }
+
+            listEl.innerHTML = reviews.map(r => {
+                const score = r.overall_score ?? 0;
+                const scoreColor = score >= 75 ? '#10B981' : score >= 50 ? '#F59E0B' : '#EF4444';
+                const label = score >= 75 ? 'PASS' : 'FAIL';
+                const findingsText = r.findings_count === 1 ? '1 finding' : `${r.findings_count} findings`;
+                return `
+                <div class="review-session-card" onclick="window.loadReviewSession('${esc(r.review_id)}')"
+                     data-review-id="${esc(r.review_id)}" title="Click to reload this session">
+                    <div class="rsc-header">
+                        <div class="rsc-score" style="color:${scoreColor}; border:2px solid ${scoreColor}">
+                            ${score}
+                        </div>
+                        <div class="rsc-meta">
+                            <div class="rsc-filename">📄 ${esc(r.filename)}</div>
+                            <div class="rsc-sub">
+                                <span class="rsc-label" style="background:${scoreColor}22; color:${scoreColor}; border:1px solid ${scoreColor}44">${label}</span>
+                                <span class="rsc-findings">⚠️ ${findingsText}</span>
+                                <span class="rsc-time">🕐 ${esc(r.timestamp)}</span>
+                            </div>
+                        </div>
+                        <button class="rsc-delete-btn" onclick="event.stopPropagation(); window.deleteReviewSession('${esc(r.review_id)}')" title="Delete this session">🗑️</button>
+                    </div>
+                    <div class="rsc-summary">${esc((r.executive_summary || '').substring(0, 130))}${(r.executive_summary || '').length > 130 ? '…' : ''}</div>
+                </div>`;
+            }).join('');
+        } catch (e) {
+            listEl.innerHTML = `<div class="history-empty" style="color:var(--red)">Could not load sessions: ${e.message}</div>`;
+        }
+    }
+
+    window.loadReviewSession = async function(reviewId) {
+        try {
+            const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}?session_id=${encodeURIComponent(sessionId)}`);
+            if (!res.ok) throw new Error('Session not found');
+            const detail = await res.json();
+
+            // Load code into editor
+            if (detail.code && editor) {
+                editor.setValue(detail.code);
+                window.mode = 'paste';
+                pasteArea.style.display = '';
+                uploadArea.style.display = 'none';
+                const ga = document.getElementById('github-area');
+                if (ga) ga.style.display = 'none';
+                btnPaste.classList.add('active');
+                btnUpload.classList.remove('active');
+            }
+
+            // Switch to Analysis Report tab
+            tabResults.classList.add('active');
+            tabHistory.classList.remove('active');
+            resultsPaneEl.style.display = 'flex';
+            historyPane.classList.remove('active');
+
+            // Render the stored report
+            if (detail.report) {
+                window.lastReport = detail.report;
+                lastReport = detail.report;
+                render(detail.report);
+            }
+
+            resultsPaneEl.scrollTop = 0;
+        } catch (e) {
+            alert('❌ Could not load session: ' + e.message);
+        }
+    };
+
+    window.deleteReviewSession = function(reviewId) {
+        // Remove any existing modal first
+        const existing = document.getElementById('delete-modal-overlay');
+        if (existing) existing.remove();
+
+        // Create full-screen centered modal overlay
+        const overlay = document.createElement('div');
+        overlay.id = 'delete-modal-overlay';
+        overlay.style.cssText = `
+            position:fixed; inset:0; z-index:9999;
+            background:rgba(0,0,0,0.6); backdrop-filter:blur(4px);
+            display:flex; align-items:center; justify-content:center;
+            animation: fadeInOverlay 0.15s ease;
+        `;
+
+        overlay.innerHTML = `
+            <div style="
+                background:var(--bg-primary); border:1px solid rgba(239,68,68,0.4);
+                border-radius:14px; padding:28px 32px; max-width:400px; width:90%;
+                box-shadow:0 24px 60px rgba(0,0,0,0.15);
+                animation: slideDown 0.18s ease;
+                text-align:center;
+            ">
+                <div style="font-size:2rem; margin-bottom:12px;">🗑️</div>
+                <h3 style="color:var(--text-primary); font-size:1.05rem; margin:0 0 8px;">Delete Session?</h3>
+                <p style="color:var(--text-secondary); font-size:0.85rem; margin:0 0 22px; line-height:1.5;">
+                    This review session will be permanently deleted. This action cannot be undone.
+                </p>
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button id="btn-confirm-delete-session" style="
+                        background:rgba(239,68,68,0.15); color:#EF4444; border:1px solid rgba(239,68,68,0.3);
+                        padding:8px 20px; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.85rem; transition:all 0.2s;
+                    " onmouseover="this.style.background='#EF4444'; this.style.color='#fff'"
+                       onmouseout="this.style.background='rgba(239,68,68,0.15)'; this.style.color='#EF4444'">
+                        Yes, Delete
+                    </button>
+                    <button id="btn-cancel-delete-session" style="
+                        background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border-color);
+                        padding:8px 20px; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.85rem; transition:all 0.2s;
+                    " onmouseover="this.style.background='var(--border-color)'"
+                       onmouseout="this.style.background='var(--bg-secondary)'">
+                        No, Cancel
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        document.getElementById('btn-cancel-delete-session').onclick = () => overlay.remove();
+        document.getElementById('btn-confirm-delete-session').onclick = async () => {
+            document.getElementById('btn-confirm-delete-session').innerText = 'Deleting...';
+            try {
+                const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed to delete');
+                loadPastReviews();
+            } catch (e) {
+                alert('❌ Could not delete: ' + e.message);
+            } finally {
+                overlay.remove();
+            }
+        };
+    };
 
     window.removeLearning = function(indexOrId) {
         // Remove any existing modal first
@@ -1345,8 +1500,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const res = await fetch(`/api/memory/learnings/${indexOrId}`, { method: 'DELETE' });
-            if (res.ok) loadHistory();
+            const res = await fetch(`/api/memory/learnings/${indexOrId}?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Failed to delete learning');
+            loadHistory();
         } catch (e) {
             const learnsList = document.getElementById('hist-learnings-list');
             const err = document.createElement('div');
@@ -1397,7 +1553,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const { data: { session }, error } = await supabaseClient.auth.getSession();
             if (error) throw error;
             if (session) {
-                showDashboard();
+                sessionId = session.user.id;
+                showDashboard(session.user);
             } else {
                 showAuth();
             }
@@ -1407,10 +1564,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function showDashboard() {
+    function resetReportUI() {
+        window.lastReport = null;
+        lastReport = null;
+        emptyState.style.display = 'flex';
+        reportContent.style.display = 'none';
+        skeletonWrap.classList.remove('visible');
+        // Switch back to Analysis Report tab
+        if (tabResults) {
+            tabResults.classList.add('active');
+            tabHistory.classList.remove('active');
+            resultsPaneEl.style.display = 'flex';
+            historyPane.classList.remove('active');
+        }
+    }
+
+    async function showDashboard(user) {
         authContainer.style.display = 'none';
         mainApp.style.display = 'flex';
         btnSignOut.style.display = 'block';
+        
+        if (user && user.email) {
+            const emailDisplay = document.getElementById('user-email-display');
+            if (emailDisplay) emailDisplay.textContent = user.email;
+            
+            // Check if admin
+            try {
+                const res = await fetch('/api/admin/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: user.email })
+                });
+                const data = await res.json();
+                const btnAdmin = document.getElementById('btn-admin-panel');
+                if (btnAdmin) {
+                    if (data.isAdmin) {
+                        btnAdmin.style.display = 'inline-block';
+                        btnAdmin.onclick = () => window.location.href = 'admin.html';
+                    } else {
+                        btnAdmin.style.display = 'none';
+                    }
+                }
+            } catch(e) {
+                console.error("Admin verify failed:", e);
+            }
+        }
+        
+        resetReportUI();
         loadHistory();
     }
 
@@ -1418,6 +1618,13 @@ document.addEventListener('DOMContentLoaded', () => {
         authContainer.style.display = 'flex';
         mainApp.style.display = 'none';
         btnSignOut.style.display = 'none';
+        const btnAdmin = document.getElementById('btn-admin-panel');
+        if(btnAdmin) btnAdmin.style.display = 'none';
+        
+        // Reset sessionId to browser-local so the next user gets a fresh session
+        sessionId = 'session_' + Math.random().toString(36).substring(2, 9);
+        localStorage.setItem('review_session_id', sessionId);
+        resetReportUI();
     }
 
     // Login Form Submit
@@ -1436,9 +1643,13 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) throw error;
+            
+            if (data.session) {
+                sessionId = data.session.user.id;
+            }
 
             authStatus.innerHTML = '<span style="color:var(--green); font-weight:600;">✓ Connected & Logged In!</span>';
-            setTimeout(() => { showDashboard(); }, 800);
+            setTimeout(() => { showDashboard(data.user); }, 800);
         } catch (err) {
             authStatus.innerHTML = `<span style="color:var(--red);">❌ Error: ${err.message}</span>`;
         }
@@ -1462,8 +1673,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (error) throw error;
 
             if (data.session) {
+                sessionId = data.session.user.id;
                 authStatus.innerHTML = '<span style="color:var(--green); font-weight:600;">✓ Account created and signed in!</span>';
-                setTimeout(() => { showDashboard(); }, 800);
+                setTimeout(() => { showDashboard(data.user); }, 800);
             } else {
                 authStatus.innerHTML = '<span style="color:var(--green);">✓ Account created! Please check your email for confirmation link.</span>';
             }

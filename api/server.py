@@ -53,12 +53,12 @@ async def review_code(req: ReviewRequest):
         # Check if the user is instructing the agent to remember something
         remember_note = MemoryManager.extract_remember_note(query_str)
         if remember_note:
-            memory_manager.add_learning(remember_note)
+            memory_manager.add_learning(remember_note, session_id)
 
         # Retrieve memory contexts
         short_term_list = memory_manager.get_short_term(session_id)
         short_term_context = "\n".join([f"{msg['role'].upper()}: {msg['content']}" for msg in short_term_list])
-        long_term_context = memory_manager.get_long_term_summary()
+        long_term_context = memory_manager.get_long_term_summary(session_id)
 
         # Run review via LangGraph workflow
         reports = orchestrator.run_review(
@@ -72,7 +72,8 @@ async def review_code(req: ReviewRequest):
         _LAST_REPORT = final_report
 
         # Update memories
-        memory_manager.record_review_to_long_term(final_report)
+        memory_manager.record_review_to_long_term(final_report, session_id)
+        memory_manager.save_review_to_history(session_id, req.code, req.filename or "snippet.py", final_report)
         memory_manager.add_to_short_term(session_id, "user", query_str or "Analyze code")
         memory_manager.add_to_short_term(session_id, "assistant", final_report.executive_summary)
 
@@ -95,11 +96,11 @@ async def review_upload(
 
         remember_note = MemoryManager.extract_remember_note(query_str)
         if remember_note:
-            memory_manager.add_learning(remember_note)
+            memory_manager.add_learning(remember_note, session_id)
 
         short_term_list = memory_manager.get_short_term(session_id)
         short_term_context = "\n".join([f"{msg['role'].upper()}: {msg['content']}" for msg in short_term_list])
-        long_term_context = memory_manager.get_long_term_summary()
+        long_term_context = memory_manager.get_long_term_summary(session_id)
 
         reports = orchestrator.run_review(
             code=code_str,
@@ -111,7 +112,8 @@ async def review_upload(
         final_report = aggregator.aggregate(reports)
         _LAST_REPORT = final_report
 
-        memory_manager.record_review_to_long_term(final_report)
+        memory_manager.record_review_to_long_term(final_report, session_id)
+        memory_manager.save_review_to_history(session_id, code_str, file.filename or "uploaded_file", final_report)
         memory_manager.add_to_short_term(session_id, "user", query_str or f"Uploaded {file.filename}")
         memory_manager.add_to_short_term(session_id, "assistant", final_report.executive_summary)
 
@@ -229,10 +231,10 @@ async def health_check():
 from fastapi.responses import JSONResponse
 
 @app.get("/api/history")
-async def get_history():
+async def get_history(session_id: str = "default_session"):
     """Return long-term memory summary for the dashboard history tab."""
     try:
-        data = memory_manager.get_full_long_term()
+        data = memory_manager.get_full_long_term(session_id)
         return JSONResponse(content=data, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not read history: {e}")
@@ -240,10 +242,10 @@ async def get_history():
 
 
 @app.delete("/api/history")
-async def clear_history():
+async def clear_history(session_id: str = "default_session"):
     """Reset long-term memory and recurring issues."""
     try:
-        memory_manager.clear_long_term()
+        memory_manager.clear_long_term(session_id)
         return {"status": "success", "message": "Memory history successfully cleared."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not clear history: {e}")
@@ -251,13 +253,14 @@ async def clear_history():
 
 class LearningRequest(BaseModel):
     note: str
+    session_id: Optional[str] = "default_session"
 
 @app.post("/api/memory/learnings")
 async def add_learning_endpoint(req: LearningRequest):
     """Add a custom rule/learning directly to long-term memory."""
     if not req.note or not req.note.strip():
         raise HTTPException(status_code=400, detail="Note text cannot be empty.")
-    success = memory_manager.add_learning(req.note)
+    success = memory_manager.add_learning(req.note, req.session_id)
     if success:
         return {"status": "success", "message": f"Added learning rule: '{req.note}'"}
     else:
@@ -265,9 +268,9 @@ async def add_learning_endpoint(req: LearningRequest):
 
 
 @app.delete("/api/memory/learnings/{index}")
-async def remove_learning_endpoint(index: int):
+async def remove_learning_endpoint(index: int, session_id: str = "default_session"):
     """Remove a specific learning rule by 0-based index."""
-    success = memory_manager.remove_learning(index)
+    success = memory_manager.remove_learning(index, session_id)
     if success:
         return {"status": "success", "message": f"Removed learning at index {index}"}
     raise HTTPException(status_code=404, detail=f"Learning at index {index} not found.")
@@ -277,13 +280,13 @@ async def remove_learning_endpoint(index: int):
 async def get_metrics():
     """System operational metrics endpoint."""
     try:
-        data = memory_manager.get_full_long_term()
+        data = memory_manager.get_global_metrics()
         return {
             "status": "online",
             "active_agents": 4,
             "total_reviews": data.get("past_reviews_count", 0),
-            "recurring_issues_count": len(data.get("recurring_issues", [])),
-            "learned_rules_count": len(data.get("learnings", []))
+            "recurring_issues_count": data.get("recurring_issues_count", 0),
+            "learned_rules_count": data.get("learned_rules_count", 0)
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Metrics error: {e}")
@@ -293,10 +296,10 @@ async def get_metrics():
 async def prometheus_metrics():
     """Prometheus exposition metrics endpoint."""
     try:
-        data = memory_manager.get_full_long_term()
+        data = memory_manager.get_global_metrics()
         total_reviews = data.get("past_reviews_count", 0)
-        recurring_issues = len(data.get("recurring_issues", []))
-        learnings = len(data.get("learnings", []))
+        recurring_issues = data.get("recurring_issues_count", 0)
+        learnings = data.get("learned_rules_count", 0)
         
         lines = [
             "# HELP nexus_total_reviews Total number of code reviews run",
@@ -389,6 +392,123 @@ class NoCacheStaticFiles(StaticFiles):
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
         return response
+
+
+# ── Review Session History Endpoints ───────────────────────────────────
+
+@app.get("/api/reviews")
+async def list_reviews(session_id: str = "default_session"):
+    """Return summary list of past review sessions for the current user."""
+    try:
+        reviews = memory_manager.get_review_history(session_id)
+        return JSONResponse(content=reviews, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch reviews: {e}")
+
+
+@app.get("/api/reviews/{review_id}")
+async def get_review_detail(review_id: str, session_id: str = "default_session"):
+    """Return the full review detail (code + full report) for a given review_id."""
+    try:
+        detail = memory_manager.get_review_detail(session_id, review_id)
+        if detail is None:
+            raise HTTPException(status_code=404, detail=f"Review '{review_id}' not found.")
+        return JSONResponse(content=detail, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch review detail: {e}")
+
+
+@app.delete("/api/reviews/{review_id}")
+async def delete_review(review_id: str, session_id: str = "default_session"):
+    """Delete a specific review from the user's history."""
+    try:
+        success = memory_manager.delete_review_from_history(session_id, review_id)
+        if not success:
+            raise HTTPException(status_code=404, detail=f"Review '{review_id}' not found.")
+        return {"status": "success", "message": f"Review {review_id} deleted."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not delete review: {e}")
+
+
+# ── Admin Dashboard Endpoints ──────────────────────────────────────────
+
+ADMIN_EMAILS = ["admin@example.com"]
+
+class AdminVerifyRequest(BaseModel):
+    email: str
+
+@app.post("/api/admin/verify")
+async def verify_admin(req: AdminVerifyRequest):
+    """Check if the given email is an admin."""
+    is_admin = req.email.lower() in [e.lower() for e in ADMIN_EMAILS]
+    return {"isAdmin": is_admin}
+
+@app.get("/api/admin/metrics")
+async def get_admin_metrics():
+    """Return system-wide metrics aggregating all sessions."""
+    try:
+        metrics = memory_manager.get_global_metrics()
+        return metrics
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch admin metrics: {e}")
+
+@app.get("/api/admin/sessions")
+async def list_admin_sessions():
+    """Return a list of all active user sessions and their review counts."""
+    try:
+        data = memory_manager._read_long_term()
+        sessions = []
+        for sid, sdata in data.items():
+            if sid == "global_rules": continue
+            if isinstance(sdata, dict):
+                sessions.append({
+                    "session_id": sid,
+                    "past_reviews_count": sdata.get("past_reviews_count", 0),
+                    "recurring_issues_count": len(sdata.get("recurring_issues", [])),
+                    "learnings_count": len(sdata.get("learnings", []))
+                })
+        return sessions
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not fetch sessions: {e}")
+
+class GlobalRuleRequest(BaseModel):
+    rule: str
+
+@app.get("/api/admin/global-rules")
+async def list_global_rules():
+    """List all global rules."""
+    try:
+        data = memory_manager._get_session_data("global_rules")
+        return data.get("learnings", [])
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/admin/global-rules")
+async def add_global_rule(req: GlobalRuleRequest):
+    """Add a global rule that applies to all reviews."""
+    try:
+        memory_manager.add_global_rule(req.rule)
+        return {"status": "success", "message": "Global rule added."}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/admin/global-rules/{index}")
+async def delete_global_rule(index: int):
+    """Delete a global rule by index."""
+    try:
+        success = memory_manager.delete_global_rule(index)
+        if not success:
+            raise HTTPException(status_code=404, detail="Rule not found.")
+        return {"status": "success"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 # Serve the web dashboard
 web_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")
