@@ -266,11 +266,11 @@ ai-agent-coordination-engine/
 
 ---
 
-## ?? License
+## 📄 License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
-## ?? Author
+## 👤 Author
 
 **SHAKTI VARDHAN SINGH**
 Infosys Springboard Virtual Internship 7.0

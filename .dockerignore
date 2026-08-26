@@ -10,11 +10,17 @@ __pycache__/
 .env
 assets/
 tests/
-ai coordination system milestone4.docx
+*.docx
 *.pdf
 data/
 scripts/
 benchmark.py
-
-
+.vscode/
+long_term_memory.json
+README.md
+DEPLOYMENT.md
+LICENSE
+grafana/
+prometheus/
+docker-compose.yml
 

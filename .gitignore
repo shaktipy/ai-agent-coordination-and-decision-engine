@@ -28,3 +28,6 @@ logs/
 # Documents & Caches
 *.docx
 .pytest_cache/
+
+# Runtime data — changes on every run, do NOT commit
+long_term_memory.json
