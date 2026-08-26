@@ -48,9 +48,11 @@ RUN groupadd --gid 1001 appuser \
 # Copy application source code
 COPY --chown=appuser:appuser . .
 
-# Create long_term_memory.json if it doesn't exist (runtime volume)
-RUN touch /app/long_term_memory.json \
-    && chown appuser:appuser /app/long_term_memory.json
+# Pre-create writable runtime directories (data/ is excluded from .dockerignore)
+# Must be done as root before switching to non-root user
+RUN mkdir -p /app/data/docs \
+    && touch /app/long_term_memory.json \
+    && chown -R appuser:appuser /app/data /app/long_term_memory.json
 
 # Switch to non-root user
 USER appuser
