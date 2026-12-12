@@ -3,8 +3,10 @@ agents/orchestrator.py — Master Orchestrator with LangGraph conditional routin
 """
 
 import operator
+import uuid
 from typing import Annotated, TypedDict, List, Dict, Any
 from langchain_core.messages import SystemMessage, HumanMessage
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph, END
 
 from agents.utils.llm_factory import build_llm
@@ -74,7 +76,8 @@ class MasterOrchestrator:
         workflow.add_edge("quality_node", END)
         workflow.add_edge("docs_node", END)
 
-        self.graph = workflow.compile()
+        self.checkpointer = MemorySaver()
+        self.graph = workflow.compile(checkpointer=self.checkpointer)
 
     def route_request(self, user_prompt: str) -> str:
         targets = self._route_node({"query": user_prompt})["routed_focus"]
@@ -157,7 +160,8 @@ class MasterOrchestrator:
         filename: str = "",
         query: str = "",
         short_term_context: str = "",
-        long_term_context: str = ""
+        long_term_context: str = "",
+        session_id: str = "default_session",
     ) -> List[AgentReport]:
         initial_state: AgentState = {
             "code": code,
@@ -168,5 +172,6 @@ class MasterOrchestrator:
             "routed_focus": [],
             "reports": []
         }
-        res = self.graph.invoke(initial_state)
+        thread_id = f"{session_id}:{uuid.uuid4().hex[:8]}"
+        res = self.graph.invoke(initial_state, config={"configurable": {"thread_id": thread_id}})
         return res.get("reports", [])
