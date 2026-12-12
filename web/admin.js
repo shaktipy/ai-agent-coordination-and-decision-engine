@@ -1,9 +1,33 @@
+let adminSupabaseClient = null;
+if (typeof supabase !== 'undefined' && typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY) {
+    adminSupabaseClient = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+}
+
+async function adminFetch(url, options = {}) {
+    let token = null;
+    if (adminSupabaseClient) {
+        const { data: { session } } = await adminSupabaseClient.auth.getSession();
+        token = session ? session.access_token : null;
+    }
+    if (!token) {
+        throw new Error('Authentication required. Please sign in on the main app first.');
+    }
+    const headers = new Headers(options.headers || {});
+    headers.set('Authorization', `Bearer ${token}`);
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401 || res.status === 403) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Unauthorized: Admin access required.');
+    }
+    return res;
+}
+
 async function fetchAdminData() {
     try {
         const [metricsRes, sessionsRes, rulesRes] = await Promise.all([
-            fetch('/api/admin/metrics'),
-            fetch('/api/admin/sessions'),
-            fetch('/api/admin/global-rules')
+            adminFetch('/api/admin/metrics'),
+            adminFetch('/api/admin/sessions'),
+            adminFetch('/api/admin/global-rules')
         ]);
         
         if (!metricsRes.ok) throw new Error('Unauthorized or fetch failed');
@@ -62,7 +86,7 @@ async function addGlobalRule() {
     if (!rule) return;
     
     try {
-        const res = await fetch('/api/admin/global-rules', {
+        const res = await adminFetch('/api/admin/global-rules', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ rule })
@@ -78,7 +102,7 @@ async function addGlobalRule() {
 async function deleteRule(index) {
     if (!confirm('Delete this global rule?')) return;
     try {
-        const res = await fetch(`/api/admin/global-rules/${index}`, { method: 'DELETE' });
+        const res = await adminFetch(`/api/admin/global-rules/${index}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Failed to delete rule');
         fetchAdminData();
     } catch (e) {
