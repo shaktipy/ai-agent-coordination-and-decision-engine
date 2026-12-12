@@ -216,68 +216,68 @@ Theme preference is saved in localStorage and restored on next visit.
 
 ## 📁 Project Structure
 
-`
+```text
 ai-agent-coordination-engine/
-|-- agents/
-|   |-- reviewers/
-|   |   |-- security_agent.py
-|   |   |-- performance_agent.py
-|   |   |-- quality_agent.py
-|   |   +-- docs_test_agent.py
-|   |-- tools/
-|   |   |-- bandit_scan_tool.py
-|   |   |-- secret_pattern_tool.py
-|   |   |-- unsafe_function_tool.py
-|   |   |-- radon_complexity_tool.py
-|   |   |-- nested_loop_tool.py
-|   |   |-- pylint_scan_tool.py
-|   |   |-- naming_convention_tool.py
-|   |   |-- docstring_coverage_tool.py
-|   |   |-- test_presence_tool.py
-|   |   +-- file_manager_tool.py
-|   |-- utils/
-|   |   |-- llm_factory.py
-|   |   |-- memory_manager.py      <- LangGraph MemorySaver + Supabase/SQLite
-|   |   +-- lang_detector.py       <- Multi-language heuristic detection
-|   |-- orchestrator.py            <- LangGraph StateGraph + MemorySaver
-|   |-- aggregator.py
-|   |-- remediation.py             <- AI code remediation engine
-|   +-- report_renderer.py
-|-- api/
-|   |-- auth.py                    <- Supabase JWT auth & admin verification
-|   |-- github_api.py              <- GitHub REST & Raw Content API fetcher
-|   |-- rag_engine.py              <- Nexus Bot RAG + guardrails
-|   +-- server.py                  <- Protected FastAPI routes & static host
-|-- data/
-|   +-- docs/                      <- Tool documentation (PDFs & MD)
-|-- grafana/
-|   +-- provisioning/              <- Grafana datasource & dashboard config
-|-- models/
-|   +-- schemas.py
-|-- prometheus/
-|   +-- prometheus.yml
-|-- scripts/
-|   +-- generate_docs.py           <- Documentation builder script
-|-- tests/
-|   |-- test_api.py                <- API, auth, guardrail & history tests
-|   |-- test_tools.py
-|   |-- test_orchestrator.py
-|   |-- test_performance.py
-|   +-- test_multilang.py          <- Multi-language regex & detection tests
-|-- web/
-|   |-- index.html
-|   |-- style.css                  <- Dual-theme CSS (light + space dark mode)
-|   |-- app.js
-|   |-- admin.html
-|   |-- admin.js
-|   +-- config.js
-|-- benchmark.py
-|-- docker-compose.yml
-|-- Dockerfile
-|-- main.py
-|-- requirements.txt
-+-- README.md
-`
+├── agents/
+│   ├── reviewers/
+│   │   ├── security_agent.py
+│   │   ├── performance_agent.py
+│   │   ├── quality_agent.py
+│   │   └── docs_test_agent.py
+│   ├── tools/
+│   │   ├── bandit_scan_tool.py
+│   │   ├── secret_pattern_tool.py
+│   │   ├── unsafe_function_tool.py
+│   │   ├── radon_complexity_tool.py
+│   │   ├── nested_loop_tool.py
+│   │   ├── pylint_scan_tool.py
+│   │   ├── naming_convention_tool.py
+│   │   ├── docstring_coverage_tool.py
+│   │   ├── test_presence_tool.py
+│   │   └── file_manager_tool.py
+│   ├── utils/
+│   │   ├── llm_factory.py
+│   │   ├── memory_manager.py      # LangGraph MemorySaver + Supabase/SQLite
+│   │   └── lang_detector.py       # Multi-language heuristic detection
+│   ├── orchestrator.py            # LangGraph StateGraph + MemorySaver
+│   ├── aggregator.py
+│   ├── remediation.py             # AI code remediation engine
+│   └── report_renderer.py
+├── api/
+│   ├── auth.py                    # Supabase JWT auth & admin verification
+│   ├── github_api.py              # GitHub REST & Raw Content API fetcher
+│   ├── rag_engine.py              # Nexus Bot RAG + guardrails
+│   └── server.py                  # Protected FastAPI routes & static host
+├── data/
+│   └── docs/                      # Tool documentation (PDFs & MD)
+├── grafana/
+│   └── provisioning/              # Grafana datasource & dashboard config
+├── models/
+│   └── schemas.py
+├── prometheus/
+│   └── prometheus.yml
+├── scripts/
+│   └── generate_docs.py           # Documentation builder script
+├── tests/
+│   ├── test_api.py                # API, auth, guardrail & history tests
+│   ├── test_tools.py
+│   ├── test_orchestrator.py
+│   ├── test_performance.py
+│   └── test_multilang.py          # Multi-language regex & detection tests
+├── web/
+│   ├── index.html
+│   ├── style.css                  # Dual-theme CSS (light + space dark mode)
+│   ├── app.js
+│   ├── admin.html
+│   ├── admin.js
+│   └── config.js
+├── benchmark.py
+├── docker-compose.yml
+├── Dockerfile
+├── main.py
+├── requirements.txt
+└── README.md
+```
 
 ---
 
