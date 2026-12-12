@@ -2411,6 +2411,30 @@ body:not(.dark-mode) .severity-chart-row {
     color: var(--text-secondary);
 }
 
+.graph-toggle-btn {
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.graph-toggle-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-glow);
+}
+
+.graph-toggle-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+
 .severity-chart-row {
     display: flex;
     justify-content: space-between;
