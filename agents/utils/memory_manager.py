@@ -368,6 +368,25 @@ class MemoryManager:
         data["review_history"] = history[:30]
         self._write_session_data(session_id, data)
 
+    def save_remediation_to_history(self, session_id: str, review_id: str, fixed_code: str) -> bool:
+        """Attach remediated (fixed) code to an existing review_history entry."""
+        data = self._get_session_data(session_id)
+        history: List[Dict[str, Any]] = data.get("review_history", [])
+        if not history:
+            return False
+
+        MAX_CODE = 15_000
+        stored_fixed = fixed_code if len(fixed_code) <= MAX_CODE else fixed_code[:MAX_CODE] + "\n... (truncated)"
+
+        for entry in history:
+            if review_id and entry.get("review_id") == review_id:
+                entry["fixed_code"] = stored_fixed
+                data["review_history"] = history
+                self._write_session_data(session_id, data)
+                return True
+
+        return False
+
     def get_review_history(self, session_id: str) -> List[Dict[str, Any]]:
         """Return summary list (no code/full-report) for the history panel."""
         data = self._get_session_data(session_id)

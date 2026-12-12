@@ -56,6 +56,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    async function getAccessToken() {
+        if (!supabaseClient) return null;
+        try {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            return session ? session.access_token : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function authFetch(url, options = {}) {
+        const token = await getAccessToken();
+        const headers = new Headers(options.headers || {});
+        if (token) {
+            headers.set('Authorization', `Bearer ${token}`);
+        }
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401 && typeof showAuth === 'function') {
+            showAuth();
+        }
+        return res;
+    }
+    window.authFetch = authFetch;
+
     // ── Session ID ───────────────────────────────────────────────
     let sessionId = localStorage.getItem('review_session_id');
     if (!sessionId) {
@@ -295,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
         allFetchedFiles = [];
         
         try {
-            const res = await fetch('/api/github-repo-files', {
+            const res = await window.authFetch('/api/github-repo-files', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ repo_url: repoUrl })
@@ -574,11 +598,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     php: 'snippet.php', ruby: 'snippet.rb'
                 };
                 const filenameHint = langExtMap[_detectedLang] || 'snippet.py';
-                const res = await fetch('/api/review', {
+                const pastedCode = editor.getValue();
+                window.lastReviewedCode = pastedCode;
+                const res = await window.authFetch('/api/review', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        code: editor.getValue(),
+                        code: pastedCode,
                         filename: filenameHint,
                         query,
                         session_id: sessionId
@@ -591,11 +617,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert('Please select a file first.');
                     return;
                 }
+                window.lastReviewedCode = await selectedFile.text();
                 const fd = new FormData();
                 fd.append('file', selectedFile);
                 fd.append('query', query);
                 fd.append('session_id', sessionId);
-                const res = await fetch('/api/review/upload', { method: 'POST', body: fd });
+                const res = await window.authFetch('/api/review/upload', { method: 'POST', body: fd });
                 if (!res.ok) throw new Error(await res.text());
                 report = await res.json();
             } else if (window.mode === 'github') {
@@ -609,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert('Please fetch and select a file to review from the list.');
                     return;
                 }
-                const res = await fetch('/api/github-review', {
+                const res = await window.authFetch('/api/github-review', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1250,7 +1277,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const res = await fetch('/api/history?session_id=' + encodeURIComponent(sessionId) + '&t=' + Date.now());
+            const res = await window.authFetch('/api/history?session_id=' + encodeURIComponent(sessionId) + '&t=' + Date.now());
             if (!res.ok) throw new Error('Failed to fetch history');
             const data = await res.json();
 
@@ -1288,7 +1315,7 @@ document.addEventListener('DOMContentLoaded', () => {
         listEl.innerHTML = '<div class="history-empty" style="opacity:0.6">Loading sessions…</div>';
 
         try {
-            const res = await fetch('/api/reviews?session_id=' + encodeURIComponent(sessionId) + '&t=' + Date.now());
+            const res = await window.authFetch('/api/reviews?session_id=' + encodeURIComponent(sessionId) + '&t=' + Date.now());
             if (!res.ok) throw new Error('Failed to fetch');
             const reviews = await res.json();
 
@@ -1329,13 +1356,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.loadReviewSession = async function(reviewId) {
         try {
-            const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}?session_id=${encodeURIComponent(sessionId)}`);
+            const res = await window.authFetch(`/api/reviews/${encodeURIComponent(reviewId)}?session_id=${encodeURIComponent(sessionId)}`);
             if (!res.ok) throw new Error('Session not found');
             const detail = await res.json();
 
             // Load code into editor
-            if (detail.code && editor) {
-                editor.setValue(detail.code);
+            if (window.editor) {
+                const loadedCode = detail.code || '';
+                window.editor.setValue(loadedCode);
+                window.lastReviewedCode = loadedCode;
                 window.mode = 'paste';
                 pasteArea.style.display = '';
                 uploadArea.style.display = 'none';
@@ -1343,6 +1372,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (ga) ga.style.display = 'none';
                 btnPaste.classList.add('active');
                 btnUpload.classList.remove('active');
+                const btnGh = document.getElementById('btn-github');
+                if (btnGh) btnGh.classList.remove('active');
+                setTimeout(() => window.editor.refresh(), 0);
             }
 
             // Switch to Analysis Report tab
@@ -1356,6 +1388,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.lastReport = detail.report;
                 lastReport = detail.report;
                 render(detail.report);
+            }
+
+            // Restore or reset remediation diff viewer
+            const diffViewerEl = document.getElementById('remediation-diff-viewer');
+            if (detail.fixed_code && diffViewerEl) {
+                diffViewerEl.style.display = 'block';
+                renderSplitDiff(detail.code || '', detail.fixed_code);
+            } else if (diffViewerEl) {
+                diffViewerEl.style.display = 'none';
+                window.currentFixedCode = null;
             }
 
             resultsPaneEl.scrollTop = 0;
@@ -1416,7 +1458,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btn-confirm-delete-session').onclick = async () => {
             document.getElementById('btn-confirm-delete-session').innerText = 'Deleting...';
             try {
-                const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+                const res = await window.authFetch(`/api/reviews/${encodeURIComponent(reviewId)}?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
                 if (!res.ok) throw new Error('Failed to delete');
                 loadPastReviews();
             } catch (e) {
@@ -1500,7 +1542,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const res = await fetch(`/api/memory/learnings/${indexOrId}?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+            const res = await window.authFetch(`/api/memory/learnings/${indexOrId}?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
             if (!res.ok) throw new Error('Failed to delete learning');
             loadHistory();
         } catch (e) {
@@ -1583,6 +1625,8 @@ document.addEventListener('DOMContentLoaded', () => {
         authContainer.style.display = 'none';
         mainApp.style.display = 'flex';
         btnSignOut.style.display = 'block';
+        const nexusWidget = document.getElementById('nexus-widget-container');
+        if (nexusWidget) nexusWidget.style.display = 'block';
         
         if (user && user.email) {
             const emailDisplay = document.getElementById('user-email-display');
@@ -1590,7 +1634,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Check if admin
             try {
-                const res = await fetch('/api/admin/verify', {
+                const res = await window.authFetch('/api/admin/verify', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email: user.email })
@@ -1618,6 +1662,10 @@ document.addEventListener('DOMContentLoaded', () => {
         authContainer.style.display = 'flex';
         mainApp.style.display = 'none';
         btnSignOut.style.display = 'none';
+        const nexusWidget = document.getElementById('nexus-widget-container');
+        if (nexusWidget) nexusWidget.style.display = 'none';
+        const nexusChatWindow = document.getElementById('nexus-chat-window');
+        if (nexusChatWindow) nexusChatWindow.classList.add('nexus-hidden');
         const btnAdmin = document.getElementById('btn-admin-panel');
         if(btnAdmin) btnAdmin.style.display = 'none';
         
@@ -1721,16 +1769,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // ── PDF Export ────────────────────────────────────────────────
-    btnPdf.addEventListener('click', () => {
+    btnPdf.addEventListener('click', async () => {
         btnPdf.textContent = '⏳ Generating…';
         btnPdf.disabled = true;
-        const win = window.open('/api/review/pdf', '_blank');
-        if (win) {
-            setTimeout(() => {
-                btnPdf.textContent = '↓ Export PDF';
-                btnPdf.disabled = false;
-            }, 2500);
-        } else {
+        try {
+            const res = await authFetch('/api/review/pdf');
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || `Server returned ${res.status}`);
+            }
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'code_review_report.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            alert('PDF export failed: ' + err.message);
+        } finally {
             btnPdf.textContent = '↓ Export PDF';
             btnPdf.disabled = false;
         }
@@ -1897,7 +1956,7 @@ async function handleNexusSend(overrideText) {
     scrollToNexusBottom();
 
     try {
-        const response = await fetch('/api/nexus/chat', {
+        const response = await window.authFetch('/api/nexus/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: text })
@@ -2103,8 +2162,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.mode === 'paste') {
                 code = window.editor.getValue();
             } else if (window.mode === 'github') {
-                // Not perfectly saving raw code here, but for now we assume backend has it or we can fetch it. 
-                // Let's refetch from github for remediation!
                 const repoUrl = document.getElementById('github-repo-url').value;
                 const filePath = document.getElementById('github-file-path-hidden').value;
                 try {
@@ -2112,6 +2169,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (r.ok) code = await r.text();
                 } catch(e) { }
             }
+        }
+        if (!code && window.lastReviewedCode) {
+            code = window.lastReviewedCode;
         }
         
         if(!code) {
@@ -2126,13 +2186,15 @@ document.addEventListener('DOMContentLoaded', () => {
         btnApplyFixes.disabled = true;
 
         try {
-            const res = await fetch('/api/github-remediate', {
+            const res = await window.authFetch('/api/github-remediate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     code: code,
                     findings: allFindings,
-                    categories: categories
+                    categories: categories,
+                    session_id: sessionId,
+                    review_id: (window.lastReport && window.lastReport.report_id) ? window.lastReport.report_id : null
                 })
             });
             if (!res.ok) throw new Error(await res.text());
