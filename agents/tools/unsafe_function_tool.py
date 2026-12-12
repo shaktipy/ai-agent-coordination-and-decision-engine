@@ -80,14 +80,13 @@ def unsafe_function_tool(code: str) -> str:
     Scan source code (Python, JS, TS, Java, C/C++, Go, PHP, etc.) for dangerous built-ins and unsafe patterns.
     """
     findings = []
-    is_python = True
     try:
         tree = ast.parse(code)
         visitor = _UnsafeVisitor()
         visitor.visit(tree)
         findings.extend(visitor.findings)
     except SyntaxError:
-        is_python = False
+        pass
 
     # Run multi-language regex scanner fallback/supplement
     multilang_findings = _scan_multilang_patterns(code)

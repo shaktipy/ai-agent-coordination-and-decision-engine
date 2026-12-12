@@ -5,7 +5,6 @@ import json
 from typing import List, Dict, Any
 from agents.utils.llm_factory import build_llm
 from langchain_core.messages import SystemMessage, HumanMessage
-from models.schemas import Finding
 
 REMEDIATION_PROMPT = """You are an expert AI code remediation agent.
 Your task is to take the provided source code and a list of specific issue findings, and apply fixes ONLY for the findings that match the requested categories.

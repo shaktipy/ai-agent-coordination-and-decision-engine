@@ -29,7 +29,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 ![Dashboard Light Mode](assets/dashboard-light-mode.png)
 
 ### 🐙 GitHub — Real-Time Repository Review
-![GitHub Review](assets/github-mcp-review.png)
+![GitHub Review](assets/github-api-review.png)
 
 ### 🌙 Dark Mode — Dashboard with Nexus Bot RAG Assistant
 ![Dark Mode with Nexus Bot](assets/dashboard-dark-mode-nexusbot.png)
@@ -108,7 +108,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | Web API | FastAPI, Uvicorn, Python-Multipart |
 | PDF Export | ReportLab |
 | Dashboard & Bot UI | HTML5, CSS3 (glassmorphism, dark/light themes), JavaScript (Chart.js, CodeMirror) |
-| GitHub Integration | GitHub Raw Content API (MCP-style single-file fetching) |
+| GitHub Integration | GitHub REST & Raw Content API (repository tree & single-file fetching) |
 | Code Remediation | LLM-powered category-aware fix engine with diff viewer |
 | Auth & Storage | Supabase (PostgreSQL + Auth) |
 | Tests | pytest |

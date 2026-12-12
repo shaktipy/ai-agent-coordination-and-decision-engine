@@ -6,7 +6,6 @@ Usage:
 """
 
 import time
-import json
 from agents.orchestrator import MasterOrchestrator
 from agents.aggregator import Aggregator
 from agents.utils.memory_manager import MemoryManager
@@ -79,7 +78,7 @@ def run_benchmark():
     extracted_rule = MemoryManager.extract_remember_note("please remember that we do not allow hardcoded keys")
     success = memory_manager.add_learning(extracted_rule or "Do not allow hardcoded keys")
     memory_manager.record_review_to_long_term(vuln_final)
-    mem_summary = memory_manager.get_long_term_summary()
+    memory_manager.get_long_term_summary()
     mem_time = (time.perf_counter() - start) * 1000
     print(f"  ✓ Memory Write & Read Latency: {mem_time:.2f} ms")
     print(f"  ✓ Rule Extraction Success: {success} ('{extracted_rule}')")
