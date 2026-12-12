@@ -1,5 +1,4 @@
 // app.js — Nexus Code Reviewer Dashboard
-// Enterprise Workflow Platform · Infosys Springboard 7.0
 
 document.addEventListener('DOMContentLoaded', () => {
     // ── State ────────────────────────────────────────────────────
@@ -86,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionId = 'session_' + Math.random().toString(36).substring(2, 9);
         localStorage.setItem('review_session_id', sessionId);
     }
+    window.sessionId = sessionId;
 
     // ── CodeMirror Editor ────────────────────────────────────────
     const CM_MODE_MAP = {
@@ -658,7 +658,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     // Sync review to Supabase
                     await supabaseClient.from('nexus_reviews').insert([{
-                        session_id: sessionId,
+                        session_id: window.sessionId || localStorage.getItem('review_session_id') || 'default_session',
                         code: mode === 'paste' ? editor.getValue() : (selectedFile ? selectedFile.name : 'Uploaded File'),
                         query: query,
                         overall_score: report.overall_score,
@@ -671,7 +671,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const rememberNote = extractRememberNote(query);
                     if (rememberNote) {
                         await supabaseClient.from('nexus_learnings').insert([{
-                            session_id: sessionId,
+                            session_id: window.sessionId || localStorage.getItem('review_session_id') || 'default_session',
                             note: rememberNote,
                             created_at: new Date().toISOString()
                         }]);
@@ -1014,18 +1014,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     
                     if (btnBar && btnRadar) {
+                        btnBar.classList.add('active');
+                        btnRadar.classList.remove('active');
                         btnBar.onclick = () => {
-                            btnBar.style.background = 'var(--primary-color)';
-                            btnBar.style.color = 'white';
-                            btnRadar.style.background = 'transparent';
-                            btnRadar.style.color = 'inherit';
+                            btnBar.classList.add('active');
+                            btnRadar.classList.remove('active');
                             window.renderModalChart('bar');
                         };
                         btnRadar.onclick = () => {
-                            btnRadar.style.background = 'var(--primary-color)';
-                            btnRadar.style.color = 'white';
-                            btnBar.style.background = 'transparent';
-                            btnBar.style.color = 'inherit';
+                            btnRadar.classList.add('active');
+                            btnBar.classList.remove('active');
                             window.renderModalChart('radar');
                         };
                     }
@@ -1374,7 +1372,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnUpload.classList.remove('active');
                 const btnGh = document.getElementById('btn-github');
                 if (btnGh) btnGh.classList.remove('active');
-                setTimeout(() => window.editor.refresh(), 0);
+                setTimeout(() => window.editor.refresh(), 50);
             }
 
             // Switch to Analysis Report tab
@@ -1391,10 +1389,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Restore or reset remediation diff viewer
-            const diffViewerEl = document.getElementById('remediation-diff-viewer');
-            if (detail.fixed_code && diffViewerEl) {
+            const diffViewerEl = document.getElementById('diff-viewer');
+            if (detail.fixed_code && diffViewerEl && typeof window.renderSplitDiff === 'function') {
                 diffViewerEl.style.display = 'block';
-                renderSplitDiff(detail.code || '', detail.fixed_code);
+                window.renderSplitDiff(detail.code || '', detail.fixed_code);
             } else if (diffViewerEl) {
                 diffViewerEl.style.display = 'none';
                 window.currentFixedCode = null;
@@ -1596,6 +1594,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (error) throw error;
             if (session) {
                 sessionId = session.user.id;
+                window.sessionId = sessionId;
                 showDashboard(session.user);
             } else {
                 showAuth();
@@ -1672,6 +1671,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Reset sessionId to browser-local so the next user gets a fresh session
         sessionId = 'session_' + Math.random().toString(36).substring(2, 9);
         localStorage.setItem('review_session_id', sessionId);
+        window.sessionId = sessionId;
         resetReportUI();
     }
 
@@ -1694,6 +1694,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             if (data.session) {
                 sessionId = data.session.user.id;
+                window.sessionId = sessionId;
             }
 
             authStatus.innerHTML = '<span style="color:var(--green); font-weight:600;">✓ Connected & Logged In!</span>';
@@ -1722,6 +1723,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (data.session) {
                 sessionId = data.session.user.id;
+                window.sessionId = sessionId;
                 authStatus.innerHTML = '<span style="color:var(--green); font-weight:600;">✓ Account created and signed in!</span>';
                 setTimeout(() => { showDashboard(data.user); }, 800);
             } else {
@@ -2193,7 +2195,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     code: code,
                     findings: allFindings,
                     categories: categories,
-                    session_id: sessionId,
+                    session_id: window.sessionId || localStorage.getItem('review_session_id') || 'default_session',
                     review_id: (window.lastReport && window.lastReport.report_id) ? window.lastReport.report_id : null
                 })
             });
@@ -2215,6 +2217,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ── Split-Screen Diff Engine ─────────────────────────────────
+    window.renderSplitDiff = renderSplitDiff;
     function renderSplitDiff(originalCode, fixedCode) {
         window.currentOriginalCode = originalCode;
         window.currentFixedCode = fixedCode;
