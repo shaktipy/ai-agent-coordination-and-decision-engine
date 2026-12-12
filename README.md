@@ -90,10 +90,11 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | **Aggregator** | Merges findings, computes health score (critical: -15, high: -8, medium: -4, low: -1) |
 | **RemediationAgent** ⭐ | Takes findings + selected categories and uses LLM to generate targeted code fixes |
 | **GitHub Integration** ⭐ | Fetches a file tree from any public GitHub repo — enforces point-and-click single-file review scope |
-| **MemoryManager** | Manages short-term context and long-term memory for persistent AI awareness |
+| **MemoryManager** | Short-term context via **LangGraph `MemorySaver` checkpointer**; long-term history & rules via **Supabase** (with SQLite fallback) |
 | **ReportRenderer** | Builds styled multi-section PDF from FinalReviewReport via reportlab |
-| **Nexus Bot (RAG Assistant)** | AI Assistant with TF-IDF + Groq-powered documentation RAG |
-| **FastAPI Server** | Serves REST API (`/api/review`, `/api/github-review`, `/api/github-repo-files`, `/api/github-remediate`, `/api/nexus/chat`) and web dashboard |
+| **Nexus Bot (RAG Assistant)** | AI Assistant with TF-IDF + Groq-powered documentation RAG and **input/retrieval/output guardrails** |
+| **Auth & Security (`api/auth.py`)** | Supabase Bearer JWT verification (`/api/auth/*`) protecting user and admin endpoints |
+| **FastAPI Server** | Serves REST API (`/api/auth/*`, `/api/review`, `/api/github-review`, `/api/github-repo-files`, `/api/github-remediate`, `/api/nexus/chat`, `/api/admin/*`) and web dashboard |
 
 ---
 
@@ -101,8 +102,8 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 
 | Layer | Technology |
 |---|---|
-| Agent / LLM | LangChain, Groq (`openai/gpt-oss-120b`) |
-| RAG Engine | TF-IDF term frequency search, Markdown/PDF document parser, chunking pipeline |
+| Agent / LLM | LangChain, LangGraph (`StateGraph` + `MemorySaver`), Groq |
+| RAG Engine | TF-IDF search, Markdown/PDF parser, prompt-injection & secret-redaction guardrails |
 | Static Analysis | bandit, radon, pylint, AST (stdlib) |
 | Data Contracts | Pydantic v2 |
 | Web API | FastAPI, Uvicorn, Python-Multipart |
@@ -110,7 +111,7 @@ A fully automated enterprise workflow platform. A central **Master Orchestrator 
 | Dashboard & Bot UI | HTML5, CSS3 (glassmorphism, dark/light themes), JavaScript (Chart.js, CodeMirror) |
 | GitHub Integration | GitHub REST & Raw Content API (repository tree & single-file fetching) |
 | Code Remediation | LLM-powered category-aware fix engine with diff viewer |
-| Auth & Storage | Supabase (PostgreSQL + Auth) |
+| Auth & Storage | Supabase (Auth JWT + PostgreSQL) with local SQLite fallback |
 | Tests | pytest |
 
 ---
@@ -215,54 +216,68 @@ Theme preference is saved in localStorage and restored on next visit.
 
 ## 📁 Project Structure
 
-```
+`
 ai-agent-coordination-engine/
-+-- agents/
-�   �   +-- bandit_scan_tool.py
-�   �   +-- secret_pattern_tool.py
-�   �   +-- unsafe_function_tool.py
-�   �   +-- radon_complexity_tool.py
-�   �   +-- nested_loop_tool.py
-�   �   +-- pylint_scan_tool.py
-�   �   +-- naming_convention_tool.py
-�   �   +-- docstring_coverage_tool.py
-�   �   +-- test_presence_tool.py
-�   �   +-- file_manager_tool.py
-�   +-- utils/
-�   �   +-- llm_factory.py
-�   �   +-- memory_manager.py
-�   �   +-- lang_detector.py       <- Multi-language heuristic detection
-�   +-- orchestrator.py
-�   +-- aggregator.py
-�   +-- report_renderer.py
-+-- api/
-�   +-- server.py
-�   +-- rag_engine.py              <- Nexus Bot RAG retrieval engine
-+-- data/
-�   +-- docs/                      <- Tool documentation (PDFs & MD)
-+-- scripts/
-�   +-- generate_docs.py           <- Documentation builder script
-+-- benchmark.py
-+-- docker-compose.yml
-+-- long_term_memory.json
-+-- models/
-�   +-- schemas.py
-+-- rag_documents_structure.txt    <- RAG documentation structure guide
-+-- tests/
-�   +-- test_tools.py
-�   +-- test_orchestrator.py
-�   +-- test_performance.py
-�   +-- test_multilang.py          <- Multi-language regex & detection tests
-+-- web/
-�   +-- index.html
-�   +-- style.css                  <- Dual-theme CSS (light + space dark mode)
-�   +-- app.js
-�   +-- config.js
-+-- main.py
-+-- requirements.txt
-+-- .env
+|-- agents/
+|   |-- reviewers/
+|   |   |-- security_agent.py
+|   |   |-- performance_agent.py
+|   |   |-- quality_agent.py
+|   |   +-- docs_test_agent.py
+|   |-- tools/
+|   |   |-- bandit_scan_tool.py
+|   |   |-- secret_pattern_tool.py
+|   |   |-- unsafe_function_tool.py
+|   |   |-- radon_complexity_tool.py
+|   |   |-- nested_loop_tool.py
+|   |   |-- pylint_scan_tool.py
+|   |   |-- naming_convention_tool.py
+|   |   |-- docstring_coverage_tool.py
+|   |   |-- test_presence_tool.py
+|   |   +-- file_manager_tool.py
+|   |-- utils/
+|   |   |-- llm_factory.py
+|   |   |-- memory_manager.py      <- LangGraph MemorySaver + Supabase/SQLite
+|   |   +-- lang_detector.py       <- Multi-language heuristic detection
+|   |-- orchestrator.py            <- LangGraph StateGraph + MemorySaver
+|   |-- aggregator.py
+|   |-- remediation.py             <- AI code remediation engine
+|   +-- report_renderer.py
+|-- api/
+|   |-- auth.py                    <- Supabase JWT auth & admin verification
+|   |-- github_api.py              <- GitHub REST & Raw Content API fetcher
+|   |-- rag_engine.py              <- Nexus Bot RAG + guardrails
+|   +-- server.py                  <- Protected FastAPI routes & static host
+|-- data/
+|   +-- docs/                      <- Tool documentation (PDFs & MD)
+|-- grafana/
+|   +-- provisioning/              <- Grafana datasource & dashboard config
+|-- models/
+|   +-- schemas.py
+|-- prometheus/
+|   +-- prometheus.yml
+|-- scripts/
+|   +-- generate_docs.py           <- Documentation builder script
+|-- tests/
+|   |-- test_api.py                <- API, auth, guardrail & history tests
+|   |-- test_tools.py
+|   |-- test_orchestrator.py
+|   |-- test_performance.py
+|   +-- test_multilang.py          <- Multi-language regex & detection tests
+|-- web/
+|   |-- index.html
+|   |-- style.css                  <- Dual-theme CSS (light + space dark mode)
+|   |-- app.js
+|   |-- admin.html
+|   |-- admin.js
+|   +-- config.js
+|-- benchmark.py
+|-- docker-compose.yml
+|-- Dockerfile
+|-- main.py
+|-- requirements.txt
 +-- README.md
-```
+`
 
 ---
 
