@@ -9,7 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ── Theme Toggle ─────────────────────────────────────────────
     const btnThemeToggle = document.getElementById('btn-theme-toggle');
-    const isDarkMode = localStorage.getItem('nexus_theme') === 'dark';
+    const themeStorageKey = 'nexus_theme_v2';
+    const isDarkMode = localStorage.getItem(themeStorageKey) === 'dark';
     
     function applyTheme(dark) {
         if (dark) {
@@ -28,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnThemeToggle.addEventListener('click', () => {
             const isDarkNow = document.body.classList.contains('dark-mode');
             applyTheme(!isDarkNow);
-            localStorage.setItem('nexus_theme', !isDarkNow ? 'dark' : 'light');
+            localStorage.setItem(themeStorageKey, !isDarkNow ? 'dark' : 'light');
             if (editor) {
                 // Adjust CodeMirror theme based on Dark/Light if needed, or leave darcula
                 // editor.setOption('theme', !isDarkNow ? 'darcula' : 'default');
